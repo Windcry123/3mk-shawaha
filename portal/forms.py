@@ -1,18 +1,37 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.contrib.auth.models import User
-from .models import Post, Comment, Profile
+from decimal import Decimal
+import re
+from .models import Post, Comment, Profile, WalletTopUp
 
 class SignUpForm(UserCreationForm):
     first_name = forms.CharField(label='الاسم', max_length=150)
+    username = forms.CharField(label='رقم الموبايل', max_length=11, widget=forms.TextInput(attrs={'inputmode':'tel','placeholder':'01xxxxxxxxx'}))
     email = forms.EmailField(label='البريد الإلكتروني')
     class Meta:
         model = User
         fields = ('first_name','username','email','password1','password2')
-        labels = {'username':'اسم المستخدم','password1':'كلمة المرور','password2':'تأكيد كلمة المرور'}
+        labels = {'password1':'كلمة المرور','password2':'تأكيد كلمة المرور'}
+    def clean_username(self):
+        phone = self.cleaned_data['username'].strip()
+        if not re.fullmatch(r'01[0125]\d{8}', phone):
+            raise forms.ValidationError('اكتب رقم موبايل مصري صحيح يبدأ بـ 010 أو 011 أو 012 أو 015.')
+        return phone
+    def save(self, commit=True):
+        user=super().save(commit=commit)
+        if commit:
+            profile,_=Profile.objects.get_or_create(user=user)
+            profile.phone_number=user.username
+            profile.save(update_fields=['phone_number'])
+        return user
+
+class PortalAuthenticationForm(AuthenticationForm):
+    username = forms.CharField(label='رقم الموبايل أو اسم المستخدم', widget=forms.TextInput(attrs={'autofocus':True,'autocomplete':'username'}))
 
 class ProfileForm(forms.ModelForm):
     avatar = forms.ImageField(label='الصورة الشخصية', required=False)
+    phone_number = forms.CharField(label='رقم الموبايل', required=False, max_length=11, widget=forms.TextInput(attrs={'inputmode':'tel','placeholder':'01xxxxxxxxx'}))
     class Meta:
         model = User
         fields = ('first_name','email')
@@ -20,9 +39,24 @@ class ProfileForm(forms.ModelForm):
     def save(self, commit=True):
         user=super().save(commit=commit)
         profile,_=Profile.objects.get_or_create(user=user)
+        phone=self.cleaned_data.get('phone_number','').strip() or None
+        profile.phone_number=phone
+        if phone and user.username != phone:
+            user.username=phone
+            if commit: user.save(update_fields=['username'])
         if self.cleaned_data.get('avatar'):
-            profile.avatar=self.cleaned_data['avatar']; profile.save()
+            profile.avatar=self.cleaned_data['avatar']
+        if commit: profile.save()
         return user
+    def clean_phone_number(self):
+        phone=self.cleaned_data.get('phone_number','').strip()
+        if phone and not re.fullmatch(r'01[0125]\d{8}',phone):
+            raise forms.ValidationError('اكتب رقم موبايل مصري صحيح.')
+        if phone and Profile.objects.filter(phone_number=phone).exclude(user=self.instance).exists():
+            raise forms.ValidationError('رقم الموبايل مرتبط بحساب آخر.')
+        if phone and User.objects.filter(username=phone).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('رقم الموبايل مرتبط بحساب آخر.')
+        return phone
 
 class PostForm(forms.ModelForm):
     class Meta:
@@ -40,3 +74,25 @@ class CommentForm(forms.ModelForm):
 
 class AdminGrantForm(forms.Form):
     username = forms.CharField(label='اسم المستخدم', max_length=150, widget=forms.TextInput(attrs={'class':'form-control','autocomplete':'off'}))
+
+class WalletTopUpForm(forms.Form):
+    amount = forms.DecimalField(
+        label='مبلغ الشحن بالجنيه', min_value=Decimal('15.00'), max_value=Decimal('5000.00'),
+        decimal_places=2, max_digits=7, initial=15,
+        widget=forms.NumberInput(attrs={'class':'form-control','min':'15','max':'5000','step':'1'}),
+    )
+    channel = forms.ChoiceField(label='طريقة التحويل', choices=WalletTopUp.CHANNELS, widget=forms.Select(attrs={'class':'form-select'}))
+    transfer_reference = forms.CharField(label='رقم العملية أو مرجع التحويل', max_length=120, widget=forms.TextInput(attrs={'class':'form-control','autocomplete':'off'}))
+    mobile = forms.CharField(label='رقم المحفظة المُحوِّلة (اختياري)', required=False, max_length=15, widget=forms.TextInput(attrs={'class':'form-control','inputmode':'tel','placeholder':'01xxxxxxxxx'}))
+
+    def clean_transfer_reference(self):
+        reference = self.cleaned_data['transfer_reference'].strip()
+        if WalletTopUp.objects.filter(transfer_reference=reference).exists():
+            raise forms.ValidationError('رقم العملية مستخدم قبل كده.')
+        return reference
+
+    def clean_mobile(self):
+        mobile = re.sub(r'[\s-]', '', self.cleaned_data.get('mobile', ''))
+        if mobile and not re.fullmatch(r'01[0125]\d{8}', mobile):
+            raise forms.ValidationError('اكتب رقم موبايل مصري صحيح يبدأ بـ 010 أو 011 أو 012 أو 015.')
+        return mobile

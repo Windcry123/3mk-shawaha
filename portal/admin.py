@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Subject, Unit, Lesson, Resource, ResourcePreview, Post, Comment, Report, Exam, Question, Attempt, AttemptAnswer, LessonProgress, Announcement, Profile
+from .models import Subject, Unit, Lesson, Resource, ResourcePreview, Post, Comment, Report, Exam, Question, Attempt, AttemptAnswer, LessonProgress, Announcement, Profile, WalletTopUp, SubjectPurchase
 
 class QuestionInline(admin.TabularInline):
     model = Question
@@ -23,5 +23,19 @@ class AttemptAdmin(admin.ModelAdmin):
     search_fields=('student__username','student__first_name','exam__title')
     inlines=[AttemptAnswerInline]
 @admin.register(Subject)
-class SubjectAdmin(admin.ModelAdmin): prepopulated_fields={'slug':('name',)}
+class SubjectAdmin(admin.ModelAdmin):
+    prepopulated_fields={'slug':('name',)}
+    list_display=('name','slug','price_egp','order','is_official')
+@admin.register(WalletTopUp)
+class WalletTopUpAdmin(admin.ModelAdmin):
+    list_display=('user','amount','channel','transfer_reference','status','created_at','reviewed_at')
+    list_filter=('status','created_at')
+    search_fields=('user__username','user__email','user__profile__phone_number','transfer_reference')
+    readonly_fields=('user','amount','channel','transfer_reference','sender_mobile','status','created_at','reviewed_at','reviewed_by')
+    def has_add_permission(self, request): return False
+@admin.register(SubjectPurchase)
+class SubjectPurchaseAdmin(admin.ModelAdmin):
+    list_display=('user','subject','amount_paid','purchased_at')
+    list_filter=('subject','purchased_at')
+    search_fields=('user__username','subject__name')
 admin.site.register([Unit,Lesson,Resource,ResourcePreview,Post,Comment,Report,LessonProgress,Announcement,Profile])

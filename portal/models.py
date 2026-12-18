@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.validators import FileExtensionValidator
+from django.core.validators import FileExtensionValidator, RegexValidator
 from django.core.exceptions import ValidationError
 from django.db import models
 from PIL import Image, UnidentifiedImageError
@@ -10,7 +10,9 @@ def validate_avatar_size(upload):
 
 class Profile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, related_name='profile', on_delete=models.CASCADE)
+    phone_number = models.CharField(max_length=11, unique=True, null=True, blank=True, validators=[RegexValidator(r'^01[0125]\d{8}$', 'اكتب رقم موبايل مصري صحيح.')])
     avatar = models.ImageField(upload_to='avatars/%Y/%m/', blank=True, validators=[FileExtensionValidator(['jpg','jpeg','png','webp']), validate_avatar_size])
+    wallet_balance = models.DecimalField('رصيد المحفظة', max_digits=9, decimal_places=2, default=0)
     def __str__(self): return f'ملف {self.user.username}'
 
 def validate_pdf(upload):
@@ -41,7 +43,42 @@ class Subject(models.Model):
     accent = models.CharField(max_length=20, default='#d6ad5c')
     order = models.PositiveSmallIntegerField(default=0)
     is_official = models.BooleanField(default=False)
+    price_egp = models.DecimalField('السعر بالجنيه', max_digits=7, decimal_places=2, default=0)
     def __str__(self): return self.name
+
+class WalletTopUp(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'بانتظار المراجعة'
+        APPROVED = 'approved', 'تم الاعتماد'
+        REJECTED = 'rejected', 'مرفوض'
+
+    CHANNELS = [('wallet', 'محفظة إلكترونية'), ('instapay', 'InstaPay')]
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='wallet_topups', on_delete=models.CASCADE)
+    amount = models.DecimalField(max_digits=8, decimal_places=2)
+    channel = models.CharField(max_length=12, choices=CHANNELS, default='wallet')
+    transfer_reference = models.CharField(max_length=120, unique=True, null=True, blank=True)
+    sender_mobile = models.CharField(max_length=20, blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='reviewed_wallet_topups', null=True, blank=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self): return f'شحن {self.amount} ج · {self.user}'
+
+class SubjectPurchase(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='subject_purchases', on_delete=models.CASCADE)
+    subject = models.ForeignKey(Subject, related_name='purchases', on_delete=models.CASCADE)
+    amount_paid = models.DecimalField(max_digits=8, decimal_places=2)
+    purchased_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'subject'], name='unique_user_subject_purchase')]
+
+    def __str__(self): return f'{self.user} · {self.subject}'
 
 class Unit(models.Model):
     subject = models.ForeignKey(Subject, related_name='units', on_delete=models.CASCADE)

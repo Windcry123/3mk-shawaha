@@ -44,7 +44,7 @@ class Command(BaseCommand):
         if (len(docs['history-homework.pdf'].pages) != 96 or len(docs['history-exam.pdf'].pages) != 24 or len(docs['history-summary.pdf'].pages) != 29):
             raise CommandError('Unexpected page counts. Expected summary=29, homework=96, exam=24; import stopped without changes.')
 
-        subject, _ = Subject.objects.get_or_create(slug='history', defaults={'name':'التاريخ المصري','icon':'◈','accent':'#8c6a9b','order':3,'description':'منهج التاريخ مقسم إلى وحدات ودروس، ولكل درس شرح وواجب وامتحان من الملفات المرفوعة.'})
+        subject, _ = Subject.objects.get_or_create(slug='history', defaults={'name':'التاريخ المصري','icon':'◈','accent':'#8c6a9b','order':3,'price_egp':15,'description':'منهج التاريخ مقسم إلى وحدات ودروس، ولكل درس شرح وواجب وامتحان من الملفات المرفوعة.'})
         subject.description='منهج التاريخ مقسم إلى وحدات ودروس، ولكل درس شرح وواجب وامتحان من الملفات المرفوعة.'
         subject.is_official=False
         subject.save(update_fields=['description','is_official'])

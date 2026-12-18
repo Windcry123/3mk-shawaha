@@ -1,16 +1,18 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.views import redirect_to_login
-from django.db.models import Count
+from django.db import transaction
+from django.db.models import Count, Q
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-import math
 from django.views.decorators.http import require_POST
-from .forms import SignUpForm, ProfileForm, PostForm, CommentForm, AdminGrantForm
-from .models import Subject, Post, Comment, Like, Report, Exam, Attempt, AttemptAnswer, LessonProgress, Lesson, Announcement, Profile, Resource
+import math
+from .forms import SignUpForm, ProfileForm, PostForm, CommentForm, AdminGrantForm, WalletTopUpForm
+from .models import Subject, Post, Comment, Like, Report, Exam, Attempt, AttemptAnswer, LessonProgress, Lesson, Announcement, Profile, Resource, WalletTopUp, SubjectPurchase
 
 
 def _ordered_subject_lessons(subject):
@@ -47,8 +49,35 @@ def _homework_gate_message(request, exam):
         return ''
     return f'حل واجب درس «{exam.lesson.title}» وسلّمه الأول عشان يفتح الامتحان.'
 
+IN_DEVELOPMENT_SUBJECT_SLUGS = frozenset({'arabic', 'english', 'programming'})
+
+def _subject_locked_for_user(subject, user):
+    if not subject or user.is_staff:
+        return False
+    if subject.slug in IN_DEVELOPMENT_SUBJECT_SLUGS:
+        return True
+    if subject.price_egp > 0:
+        return not (user.is_authenticated and SubjectPurchase.objects.filter(user=user, subject=subject).exists())
+    return False
+
+def _locked_subject_message(subject):
+    if subject.price_egp > 0:
+        return 'افتح مادة التاريخ من المحفظة بعد شحن ١٥ جنيه.'
+    return 'المادة جاري العمل عليها، وهتكون متاحة قريبًا.'
+
+def _locked_subject_destination(subject):
+    return redirect('wallet') if subject.price_egp > 0 else redirect('home')
+
 def home(request):
-    return render(request, 'portal/home.html', {'subjects':Subject.objects.annotate(lesson_count=Count('units__lessons')).order_by('order'), 'posts':Post.objects.select_related('author').annotate(likes_count=Count('likes')).order_by('-created_at')[:3], 'announcements':Announcement.objects.filter(is_active=True)[:3]})
+    subjects=Subject.objects.annotate(lesson_count=Count('units__lessons')).order_by('order')
+    paid_subject_slugs=set(Subject.objects.filter(price_egp__gt=0).values_list('slug',flat=True))
+    unavailable=set() if request.user.is_staff else set(IN_DEVELOPMENT_SUBJECT_SLUGS)
+    if not request.user.is_staff:
+        if request.user.is_authenticated:
+            unavailable.update(Subject.objects.filter(price_egp__gt=0).exclude(purchases__user=request.user).values_list('slug',flat=True))
+        else:
+            unavailable.update(paid_subject_slugs)
+    return render(request, 'portal/home.html', {'subjects':subjects, 'locked_subject_slugs':unavailable, 'paid_subject_slugs':paid_subject_slugs, 'posts':Post.objects.select_related('author').annotate(likes_count=Count('likes')).order_by('-created_at')[:3], 'announcements':Announcement.objects.filter(is_active=True)[:3]})
 
 def signup(request):
     form=SignUpForm(request.POST or None)
@@ -58,6 +87,9 @@ def signup(request):
 
 def subject_detail(request, slug):
     subject=get_object_or_404(Subject,slug=slug)
+    if _subject_locked_for_user(subject, request.user):
+        messages.info(request, _locked_subject_message(subject))
+        return _locked_subject_destination(subject)
     completed_ids=set(LessonProgress.objects.filter(student=request.user,lesson__unit__subject=subject).values_list('lesson_id',flat=True)) if request.user.is_authenticated else set()
     locked_ids=set()
     lessons=_ordered_subject_lessons(subject)
@@ -65,8 +97,68 @@ def subject_detail(request, slug):
         if _lesson_gate_message(request,lesson): locked_ids.add(lesson.id)
     return render(request,'portal/subject.html',{'subject':subject,'units':subject.units.prefetch_related('lessons__resources'),'resources':subject.resources.order_by('-created_at'),'exams':subject.exams.filter(is_published=True),'completed_ids':completed_ids,'locked_ids':locked_ids})
 
+@login_required
+def wallet(request):
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+    history = Subject.objects.filter(slug='history').first()
+    history_purchase = SubjectPurchase.objects.filter(user=request.user, subject=history).first() if history else None
+    return render(request, 'portal/wallet.html', {
+        'profile': profile,
+        'topups': WalletTopUp.objects.filter(user=request.user)[:10],
+        'form': WalletTopUpForm(),
+        'recipient_number': settings.PAYMENT_RECIPIENT_NUMBER,
+        'history': history,
+        'history_purchase': history_purchase,
+    })
+
+@login_required
+@require_POST
+def start_wallet_topup(request):
+    form = WalletTopUpForm(request.POST)
+    if not form.is_valid():
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        history = Subject.objects.filter(slug='history').first()
+        return render(request, 'portal/wallet.html', {
+            'profile': profile, 'topups': WalletTopUp.objects.filter(user=request.user)[:10],
+            'form': form, 'recipient_number': settings.PAYMENT_RECIPIENT_NUMBER, 'history': history,
+            'history_purchase': SubjectPurchase.objects.filter(user=request.user, subject=history).first() if history else None,
+        })
+    WalletTopUp.objects.create(
+        user=request.user,
+        amount=form.cleaned_data['amount'],
+        channel=form.cleaned_data['channel'],
+        transfer_reference=form.cleaned_data['transfer_reference'],
+        sender_mobile=form.cleaned_data['mobile'],
+    )
+    messages.success(request, 'وصل طلب الشحن. الرصيد هيتضاف بعد مراجعة التحويل واعتماده من الإدارة.')
+    return redirect('wallet')
+
+@login_required
+@require_POST
+def purchase_subject(request, slug):
+    subject = get_object_or_404(Subject, slug=slug, price_egp__gt=0)
+    if SubjectPurchase.objects.filter(user=request.user, subject=subject).exists():
+        return redirect('subject', slug=subject.slug)
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+    with transaction.atomic():
+        profile = Profile.objects.select_for_update().get(pk=profile.pk)
+        existing = SubjectPurchase.objects.filter(user=request.user, subject=subject).first()
+        if existing:
+            return redirect('subject', slug=subject.slug)
+        if profile.wallet_balance < subject.price_egp:
+            messages.warning(request, 'رصيدك مش كفاية لفتح التاريخ. اشحن محفظتك الأول.')
+            return redirect('wallet')
+        profile.wallet_balance -= subject.price_egp
+        profile.save(update_fields=['wallet_balance'])
+        SubjectPurchase.objects.create(user=request.user, subject=subject, amount_paid=subject.price_egp)
+    messages.success(request, f'تم فتح مادة {subject.name} بنجاح.')
+    return redirect('subject', slug=subject.slug)
+
 def lesson_detail(request, lesson_id):
     lesson=get_object_or_404(Lesson.objects.select_related('unit__subject').prefetch_related('resources'),pk=lesson_id)
+    if _subject_locked_for_user(lesson.unit.subject, request.user):
+        messages.info(request, _locked_subject_message(lesson.unit.subject))
+        return _locked_subject_destination(lesson.unit.subject)
     gate_message=_lesson_gate_message(request,lesson)
     if gate_message:
         messages.warning(request,gate_message)
@@ -126,7 +218,9 @@ def report_post(request, post_id):
 
 @login_required
 def exams(request):
-    exams=list(Exam.objects.filter(is_published=True).select_related('subject','lesson'))
+    exams=list(Exam.objects.filter(is_published=True).select_related('subject','lesson__unit__subject'))
+    if not request.user.is_staff:
+        exams=[exam for exam in exams if not _subject_locked_for_user(exam.lesson.unit.subject if exam.lesson_id else exam.subject, request.user)]
     locked_exam_messages={}
     for exam in exams:
         if exam.lesson_id:
@@ -143,7 +237,11 @@ def exams(request):
 
 @login_required
 def take_exam(request, exam_id):
-    exam=get_object_or_404(Exam.objects.prefetch_related('questions'),pk=exam_id,is_published=True); questions=list(exam.questions.all())
+    exam=get_object_or_404(Exam.objects.select_related('subject','lesson__unit__subject').prefetch_related('questions'),pk=exam_id,is_published=True); questions=list(exam.questions.all())
+    exam_subject=exam.lesson.unit.subject if exam.lesson_id else exam.subject
+    if _subject_locked_for_user(exam_subject, request.user):
+        messages.info(request, _locked_subject_message(exam_subject))
+        return _locked_subject_destination(exam_subject)
     session_key=f'exam_started_{exam.id}'
     homework_key=f'homework_flow_{exam.id}'
     if exam.lesson_id:
@@ -388,6 +486,9 @@ def progress(request):
 @require_POST
 def complete_lesson(request, lesson_id):
     lesson=get_object_or_404(Lesson.objects.select_related('unit__subject'),pk=lesson_id)
+    if _subject_locked_for_user(lesson.unit.subject, request.user):
+        messages.info(request, _locked_subject_message(lesson.unit.subject))
+        return _locked_subject_destination(lesson.unit.subject)
     gate_message=_lesson_gate_message(request,lesson)
     if gate_message:
         messages.warning(request,gate_message)
@@ -397,14 +498,72 @@ def complete_lesson(request, lesson_id):
 
 @login_required
 def profile(request):
-    Profile.objects.get_or_create(user=request.user)
-    form=ProfileForm(request.POST or None,request.FILES or None,instance=request.user)
+    profile,_=Profile.objects.get_or_create(user=request.user)
+    form=ProfileForm(request.POST or None,request.FILES or None,instance=request.user,initial={'phone_number':profile.phone_number or ''})
     if request.method=='POST' and form.is_valid(): form.save(); messages.success(request,'اتحدث ملفك الشخصي.'); return redirect('profile')
     return render(request,'portal/profile.html',{'form':form,'posts':request.user.posts.order_by('-created_at')[:5],'attempts':request.user.attempts.count()})
 
 @user_passes_test(lambda u:u.is_staff)
 def dashboard(request):
-    return render(request,'portal/dashboard.html',{'students':get_user_model().objects.filter(is_staff=False).count(),'posts':Post.objects.count(),'reports':Report.objects.count(),'resources':Resource.objects.count(),'subjects':Subject.objects.count(),'attempts':Attempt.objects.count(),'pending_reviews':Attempt.objects.filter(reviewed=False).count()})
+    return render(request,'portal/dashboard.html',{'students':get_user_model().objects.filter(is_staff=False).count(),'posts':Post.objects.count(),'reports':Report.objects.count(),'resources':Resource.objects.count(),'subjects':Subject.objects.count(),'attempts':Attempt.objects.count(),'pending_reviews':Attempt.objects.filter(reviewed=False).count(),'pending_topups':WalletTopUp.objects.filter(status=WalletTopUp.Status.PENDING).count()})
+
+@login_required
+@user_passes_test(lambda u:u.is_superuser)
+def review_wallet_topups(request):
+    pending=WalletTopUp.objects.filter(status=WalletTopUp.Status.PENDING).select_related('user').order_by('created_at')
+    return render(request,'portal/wallet_reviews.html',{'pending':pending})
+
+@login_required
+@require_POST
+@user_passes_test(lambda u:u.is_superuser)
+def review_wallet_topup(request, topup_id):
+    action=request.POST.get('action')
+    if action not in {'approve','reject'}:
+        messages.error(request,'اختار إجراء مراجعة صحيح.')
+        return redirect('wallet_reviews')
+    with transaction.atomic():
+        topup=get_object_or_404(WalletTopUp.objects.select_for_update(),pk=topup_id)
+        if topup.status != WalletTopUp.Status.PENDING:
+            messages.info(request,'طلب الشحن اتراجع قبل كده.')
+        elif action=='approve':
+            profile,_=Profile.objects.get_or_create(user=topup.user)
+            profile=Profile.objects.select_for_update().get(pk=profile.pk)
+            profile.wallet_balance += topup.amount
+            profile.save(update_fields=['wallet_balance'])
+            topup.status=WalletTopUp.Status.APPROVED
+            topup.reviewed_by=request.user
+            topup.reviewed_at=timezone.now()
+            topup.save(update_fields=['status','reviewed_by','reviewed_at'])
+            messages.success(request,f'تم اعتماد شحن {topup.amount} جنيه لحساب {topup.user.username}.')
+        else:
+            topup.status=WalletTopUp.Status.REJECTED
+            topup.reviewed_by=request.user
+            topup.reviewed_at=timezone.now()
+            topup.save(update_fields=['status','reviewed_by','reviewed_at'])
+            messages.success(request,'تم رفض طلب الشحن.')
+    return redirect('wallet_reviews')
+
+@login_required
+@user_passes_test(lambda u:u.is_superuser)
+def manage_accounts(request):
+    query=request.GET.get('q','').strip()
+    accounts=get_user_model().objects.exclude(is_superuser=True).order_by('-date_joined')
+    if query:
+        accounts=accounts.filter(Q(username__icontains=query)|Q(first_name__icontains=query)|Q(email__icontains=query)|Q(profile__phone_number__icontains=query)).distinct()
+    accounts=list(accounts[:100])
+    for account in accounts:
+        Profile.objects.get_or_create(user=account)
+    return render(request,'portal/manage_accounts.html',{'accounts':accounts,'query':query})
+
+@login_required
+@require_POST
+@user_passes_test(lambda u:u.is_superuser)
+def toggle_account_status(request, user_id):
+    account=get_object_or_404(get_user_model().objects.exclude(is_superuser=True),pk=user_id)
+    account.is_active=not account.is_active
+    account.save(update_fields=['is_active'])
+    messages.success(request, f'تم {"تفعيل" if account.is_active else "إيقاف"} حساب {account.username}.')
+    return redirect('manage_accounts')
 
 @login_required
 @user_passes_test(lambda u:u.is_superuser)

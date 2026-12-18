@@ -1,0 +1,8 @@
+{% extends 'portal/base.html' %}
+{% block title %}مراجعة الشحنات · الإدارة{% endblock %}
+{% block content %}
+<section class="page-hero compact"><div class="container"><a class="crumb" href="{% url 'dashboard' %}">لوحة التحكم ←</a><span class="eyebrow">مراجعة التحويلات</span><h1>طلبات شحن المحفظة</h1><p>راجع رقم العملية في حساب التحويل، وبعد التأكد اعتمد الطلب لإضافة الرصيد.</p></div></section>
+<section class="section"><div class="container admin-list">
+{% for topup in pending %}<article class="admin-row"><div class="admin-row-main"><b>{{ topup.user.get_full_name|default:topup.user.username }}</b><span>رقم الحساب: <b dir="ltr">{{ topup.user.profile.phone_number|default:topup.user.username }}</b> · {{ topup.get_channel_display }}</span><span>المبلغ: {{ topup.amount|floatformat:2 }} جنيه</span><span>مرجع التحويل: <strong dir="ltr">{{ topup.transfer_reference }}</strong></span>{% if topup.sender_mobile %}<span>رقم المُحوِّل: <b dir="ltr">{{ topup.sender_mobile }}</b></span>{% endif %}<small>{{ topup.created_at|date:'j F Y · H:i' }}</small></div><div class="admin-row-actions"><form method="post" action="{% url 'review_wallet_topup' topup.id %}">{% csrf_token %}<input type="hidden" name="action" value="approve"><button class="btn btn-gold">اعتماد وإضافة الرصيد</button></form><form method="post" action="{% url 'review_wallet_topup' topup.id %}">{% csrf_token %}<input type="hidden" name="action" value="reject"><button class="btn btn-outline-danger">رفض</button></form></div></article>{% empty %}<div class="empty-state">مفيش طلبات شحن محتاجة مراجعة.</div>{% endfor %}
+</div></section>
+{% endblock %}

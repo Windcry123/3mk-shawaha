@@ -2,10 +2,12 @@ from django.contrib.auth import views as auth_views
 from django.urls import reverse_lazy
 from django.urls import path
 from . import views
+from .forms import PortalAuthenticationForm
 
 urlpatterns=[
  path('',views.home,name='home'),path('signup/',views.signup,name='signup'),
- path('login/',auth_views.LoginView.as_view(template_name='portal/form_page.html',extra_context={'title':'تسجيل الدخول','submit':'دخول'}),name='login'),path('logout/',auth_views.LogoutView.as_view(),name='logout'),
+ path('wallet/',views.wallet,name='wallet'),path('wallet/topup/',views.start_wallet_topup,name='start_wallet_topup'),path('manage/wallet/',views.review_wallet_topups,name='wallet_reviews'),path('manage/wallet/<int:topup_id>/',views.review_wallet_topup,name='review_wallet_topup'),path('subjects/<slug:slug>/purchase/',views.purchase_subject,name='purchase_subject'),path('manage/accounts/',views.manage_accounts,name='manage_accounts'),path('manage/accounts/<int:user_id>/toggle/',views.toggle_account_status,name='toggle_account_status'),
+ path('login/',auth_views.LoginView.as_view(template_name='portal/form_page.html',authentication_form=PortalAuthenticationForm,extra_context={'title':'تسجيل الدخول','submit':'دخول'}),name='login'),path('logout/',auth_views.LogoutView.as_view(),name='logout'),
  path('password-reset/',auth_views.PasswordResetView.as_view(template_name='portal/form_page.html',email_template_name='registration/password_reset_email.html',subject_template_name='registration/password_reset_subject.txt',success_url=reverse_lazy('password_reset_done'),extra_context={'title':'استعادة كلمة المرور','submit':'إرسال رابط الاستعادة'}),name='password_reset'),
  path('password-reset/done/',auth_views.PasswordResetDoneView.as_view(template_name='portal/password_reset_done.html'),name='password_reset_done'),
  path('password-reset/<uidb64>/<token>/',auth_views.PasswordResetConfirmView.as_view(template_name='portal/password_reset_confirm.html',success_url=reverse_lazy('password_reset_complete')),name='password_reset_confirm'),
