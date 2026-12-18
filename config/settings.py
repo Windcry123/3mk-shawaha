@@ -4,8 +4,8 @@ import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
-SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'dev-only-change-before-deploy-3mk-shawaha')
-if not DEBUG and SECRET_KEY == 'dev-only-change-before-deploy-3mk-shawaha':
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'dev-only-change-before-deploy-fokkaha-bac')
+if not DEBUG and SECRET_KEY == 'dev-only-change-before-deploy-fokkaha-bac':
     raise RuntimeError('Set DJANGO_SECRET_KEY to a private random value when DEBUG=False.')
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if host.strip()]
 RAILWAY_PUBLIC_DOMAIN = os.getenv('RAILWAY_PUBLIC_DOMAIN', '').strip()
@@ -55,5 +55,5 @@ EMAIL_PORT = int(os.getenv('EMAIL_PORT', '25'))
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'False').lower() == 'true'
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@3mkshawaha.example')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@fokkahabac.example')
 PAYMENT_RECIPIENT_NUMBER = os.getenv('PAYMENT_RECIPIENT_NUMBER', '01287161382')

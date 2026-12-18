@@ -1,5 +1,5 @@
 {% extends 'portal/base.html' %}
-{% block title %}{{ exam.title }} · 3mk shawaha{% endblock %}
+{% block title %}{{ exam.title }} · Fokkaha Bac{% endblock %}
 {% block content %}
 <section class="section"><div class="container exam-container">
 <div class="exam-heading"><span class="eyebrow">{{ exam.subject.name }} · {{ exam.get_kind_display }}</span><h1>{{ exam.title }}</h1><p class="assessment-hint">اختار إجابتك لكل سؤال. الأسئلة المقالية لها مساحة كتابة هنا.</p><span class="status-pill">السؤال {{ question_number }} من {{ question_count }}</span>{% if exam.duration_minutes %}<div class="timer" data-seconds="{{ remaining_seconds }}"></div>{% elif exam.kind == 'homework' %}<span class="status-pill">واجب بدون وقت محدد</span>{% endif %}</div>

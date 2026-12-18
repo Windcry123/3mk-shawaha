@@ -82,7 +82,7 @@ def home(request):
 def signup(request):
     form=SignUpForm(request.POST or None)
     if request.method=='POST' and form.is_valid():
-        user=form.save(); Profile.objects.get_or_create(user=user); login(request,user); messages.success(request,'أهلاً بيك في مجتمع 3mk shawaha'); return redirect('home')
+        user=form.save(); Profile.objects.get_or_create(user=user); login(request,user); messages.success(request,'أهلاً بيك في مجتمع Fokkaha Bac'); return redirect('home')
     return render(request,'portal/form_page.html',{'form':form,'title':'إنشاء حساب جديد','submit':'ابدأ رحلتك'})
 
 def subject_detail(request, slug):

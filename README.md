@@ -1,4 +1,4 @@
-# 3mk shawaha
+# Fokkaha Bac
 
 منصة عربية RTL لطلاب البكالوريا المصرية باستخدام Django وSQLite للتطوير وPostgreSQL للنشر.
 

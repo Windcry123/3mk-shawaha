@@ -1,5 +1,5 @@
 {% extends 'portal/base.html' %}
-{% block title %}{{ subject.name }} · 3mk shawaha{% endblock %}
+{% block title %}{{ subject.name }} · Fokkaha Bac{% endblock %}
 {% block content %}
 <section class="page-hero"><div class="container"><a class="crumb" href="{% url 'home' %}">الرئيسية ← المواد</a><span class="subject-icon">{{ subject.icon }}</span><h1>{{ subject.name }}</h1><p>{{ subject.description }}</p><span class="status-pill">{% if subject.is_official %}محتوى رسمي{% else %}محتوى تعليمي مضاف{% endif %}</span></div></section>
 <section class="section"><div class="container"><div class="section-head"><div><span class="eyebrow">منهج التاريخ</span><h2>الوحدات والدروس</h2><p>لكل درس شرح وواجب وامتحان في صفحة واحدة.</p></div></div>
