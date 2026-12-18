@@ -6,13 +6,13 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.views import redirect_to_login
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import HttpResponseForbidden
+from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 import math
 from .forms import SignUpForm, ProfileForm, PostForm, CommentForm, AdminGrantForm, WalletTopUpForm
-from .models import Subject, Post, Comment, Like, Report, Exam, Attempt, AttemptAnswer, LessonProgress, Lesson, Announcement, Profile, Resource, WalletTopUp, SubjectPurchase
+from .models import Subject, Post, Comment, Like, Report, Exam, Attempt, AttemptAnswer, LessonProgress, Lesson, Announcement, Profile, Resource, ResourcePreview, WalletTopUp, SubjectPurchase
 
 
 def _ordered_subject_lessons(subject):
@@ -171,6 +171,65 @@ def lesson_detail(request, lesson_id):
     if not homework_submitted and not (request.user.is_authenticated and request.user.is_staff):
         locked_assessment_ids=set(assessments.filter(kind='exam').values_list('id',flat=True))
     return render(request,'portal/lesson.html',{'lesson':lesson,'subject':lesson.unit.subject,'resources':resources,'done':done,'assessments':assessments,'homework_submitted':homework_submitted,'locked_assessment_ids':locked_assessment_ids})
+
+
+def _resource_access_redirect(request, resource):
+    subject = resource.subject
+    if _subject_locked_for_user(subject, request.user):
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        messages.info(request, _locked_subject_message(subject))
+        return _locked_subject_destination(subject)
+    if resource.lesson:
+        gate_message = _lesson_gate_message(request, resource.lesson)
+        if gate_message:
+            if not request.user.is_authenticated:
+                return redirect_to_login(request.get_full_path())
+            messages.warning(request, gate_message)
+            return redirect('subject', slug=subject.slug)
+        if resource.kind == 'exam' and not (request.user.is_authenticated and request.user.is_staff):
+            homework = resource.lesson.exams.filter(kind='homework', is_published=True).order_by('id').first()
+            submitted = request.user.is_authenticated and homework and Attempt.objects.filter(
+                exam=homework, student=request.user, is_complete=True
+            ).exists()
+            if homework and not submitted:
+                messages.warning(request, f'حل واجب درس «{resource.lesson.title}» وسلّمه الأول عشان يفتح الامتحان.')
+                return redirect('lesson', lesson_id=resource.lesson_id)
+    return None
+
+
+def resource_file(request, resource_id):
+    resource = get_object_or_404(Resource.objects.select_related('subject', 'lesson__unit__subject'), pk=resource_id)
+    denied = _resource_access_redirect(request, resource)
+    if denied:
+        return denied
+    if not resource.file:
+        raise Http404('الملف غير متاح')
+    return FileResponse(resource.file.open('rb'), content_type='application/pdf')
+
+
+def resource_preview(request, resource_id, page_number):
+    resource = get_object_or_404(Resource.objects.select_related('subject', 'lesson__unit__subject'), pk=resource_id)
+    denied = _resource_access_redirect(request, resource)
+    if denied:
+        return denied
+    preview = get_object_or_404(ResourcePreview, resource=resource, page_number=page_number)
+    if not preview.image:
+        raise Http404('معاينة الصفحة غير متاحة')
+    return FileResponse(preview.image.open('rb'), content_type='image/jpeg')
+
+
+def community_attachment(request, post_id, kind):
+    post = get_object_or_404(Post, pk=post_id)
+    if kind == 'image':
+        field, content_type = post.image, 'image/jpeg'
+    elif kind == 'pdf':
+        field, content_type = post.pdf, 'application/pdf'
+    else:
+        raise Http404('المرفق غير متاح')
+    if not field:
+        raise Http404('المرفق غير متاح')
+    return FileResponse(field.open('rb'), content_type=content_type)
 
 def community(request):
     posts=Post.objects.select_related('author').annotate(likes_count=Count('likes')).order_by('-created_at')
