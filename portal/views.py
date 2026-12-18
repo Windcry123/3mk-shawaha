@@ -1,0 +1,443 @@
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.views import redirect_to_login
+from django.db.models import Count
+from django.http import HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+import math
+from django.views.decorators.http import require_POST
+from .forms import SignUpForm, ProfileForm, PostForm, CommentForm, AdminGrantForm
+from .models import Subject, Post, Comment, Like, Report, Exam, Attempt, AttemptAnswer, LessonProgress, Lesson, Announcement, Profile, Resource
+
+
+def _ordered_subject_lessons(subject):
+    return list(Lesson.objects.filter(unit__subject=subject).select_related('unit').order_by('unit__order','order','id'))
+
+
+def _lesson_gate_message(request, lesson):
+    """Return a student-facing reason when a lesson or assessment is locked."""
+    if request.user.is_authenticated and request.user.is_staff:
+        return ''
+    lessons=_ordered_subject_lessons(lesson.unit.subject)
+    try:
+        index=next(i for i,item in enumerate(lessons) if item.id==lesson.id)
+    except StopIteration:
+        return ''
+    if index==0:
+        return ''
+    previous=lessons[index-1]
+    previous_exam=previous.exams.filter(kind='exam',is_published=True).order_by('id').first()
+    if not previous_exam:
+        return ''
+    if request.user.is_authenticated and Attempt.objects.filter(exam=previous_exam,student=request.user,is_complete=True).exists():
+        return ''
+    return f'لازم تحل امتحان درس «{previous.title}» الأول عشان تفتح الدرس ده.'
+
+
+def _homework_gate_message(request, exam):
+    if exam.kind!='exam' or not exam.lesson_id or (request.user.is_authenticated and request.user.is_staff):
+        return ''
+    homework=exam.lesson.exams.filter(kind='homework',is_published=True).order_by('id').first()
+    if not homework:
+        return ''
+    if request.user.is_authenticated and Attempt.objects.filter(exam=homework,student=request.user,is_complete=True).exists():
+        return ''
+    return f'حل واجب درس «{exam.lesson.title}» وسلّمه الأول عشان يفتح الامتحان.'
+
+def home(request):
+    return render(request, 'portal/home.html', {'subjects':Subject.objects.annotate(lesson_count=Count('units__lessons')).order_by('order'), 'posts':Post.objects.select_related('author').annotate(likes_count=Count('likes')).order_by('-created_at')[:3], 'announcements':Announcement.objects.filter(is_active=True)[:3]})
+
+def signup(request):
+    form=SignUpForm(request.POST or None)
+    if request.method=='POST' and form.is_valid():
+        user=form.save(); Profile.objects.get_or_create(user=user); login(request,user); messages.success(request,'أهلاً بيك في مجتمع 3mk shawaha'); return redirect('home')
+    return render(request,'portal/form_page.html',{'form':form,'title':'إنشاء حساب جديد','submit':'ابدأ رحلتك'})
+
+def subject_detail(request, slug):
+    subject=get_object_or_404(Subject,slug=slug)
+    completed_ids=set(LessonProgress.objects.filter(student=request.user,lesson__unit__subject=subject).values_list('lesson_id',flat=True)) if request.user.is_authenticated else set()
+    locked_ids=set()
+    lessons=_ordered_subject_lessons(subject)
+    for lesson in lessons[1:]:
+        if _lesson_gate_message(request,lesson): locked_ids.add(lesson.id)
+    return render(request,'portal/subject.html',{'subject':subject,'units':subject.units.prefetch_related('lessons__resources'),'resources':subject.resources.order_by('-created_at'),'exams':subject.exams.filter(is_published=True),'completed_ids':completed_ids,'locked_ids':locked_ids})
+
+def lesson_detail(request, lesson_id):
+    lesson=get_object_or_404(Lesson.objects.select_related('unit__subject').prefetch_related('resources'),pk=lesson_id)
+    gate_message=_lesson_gate_message(request,lesson)
+    if gate_message:
+        messages.warning(request,gate_message)
+        return redirect_to_login(request.get_full_path()) if not request.user.is_authenticated else redirect('subject',slug=lesson.unit.subject.slug)
+    done=request.user.is_authenticated and LessonProgress.objects.filter(student=request.user,lesson=lesson).exists()
+    resources={r.kind:r for r in lesson.resources.all()}
+    assessments=lesson.exams.filter(is_published=True).prefetch_related('questions').order_by('-kind','id')
+    homework_submitted=request.user.is_authenticated and Attempt.objects.filter(exam__lesson=lesson,exam__kind='homework',exam__is_published=True,student=request.user,is_complete=True).exists()
+    locked_assessment_ids=set()
+    if not homework_submitted and not (request.user.is_authenticated and request.user.is_staff):
+        locked_assessment_ids=set(assessments.filter(kind='exam').values_list('id',flat=True))
+    return render(request,'portal/lesson.html',{'lesson':lesson,'subject':lesson.unit.subject,'resources':resources,'done':done,'assessments':assessments,'homework_submitted':homework_submitted,'locked_assessment_ids':locked_assessment_ids})
+
+def community(request):
+    posts=Post.objects.select_related('author').annotate(likes_count=Count('likes')).order_by('-created_at')
+    return render(request,'portal/community.html',{'posts':posts,'form':PostForm()})
+
+@login_required
+@require_POST
+def create_post(request):
+    form=PostForm(request.POST,request.FILES)
+    if form.is_valid():
+        post=form.save(commit=False); post.author=request.user; post.save(); messages.success(request,'تم نشر مشاركتك.')
+    else:
+        errors=' '.join(str(error) for error in form.errors.values())
+        messages.error(request,errors or 'تعذر نشر المشاركة. راجع النص والمرفقات.')
+    return redirect('community')
+
+@login_required
+@require_POST
+def comment_post(request, post_id):
+    post=get_object_or_404(Post,pk=post_id); form=CommentForm(request.POST)
+    if form.is_valid():
+        comment=form.save(commit=False); comment.post=post; comment.author=request.user
+        parent=request.POST.get('parent'); comment.parent=Comment.objects.filter(pk=parent,post=post).first() if parent else None; comment.save()
+    return redirect('community')
+
+@login_required
+@require_POST
+def like_post(request, post_id):
+    post=get_object_or_404(Post,pk=post_id); like=Like.objects.filter(post=post,user=request.user)
+    like.delete() if like.exists() else Like.objects.create(post=post,user=request.user)
+    return redirect(request.POST.get('next') or 'community')
+
+@login_required
+@require_POST
+def delete_post(request, post_id):
+    post=get_object_or_404(Post,pk=post_id)
+    if post.author_id!=request.user.id and not request.user.is_staff: return HttpResponseForbidden('غير مسموح')
+    post.delete(); messages.success(request,'تم حذف المنشور.'); return redirect('community')
+
+@login_required
+@require_POST
+def report_post(request, post_id):
+    post=get_object_or_404(Post,pk=post_id); Report.objects.get_or_create(post=post,reporter=request.user,defaults={'reason':request.POST.get('reason','')[:300]})
+    messages.info(request,'وصل بلاغك لفريق الإشراف.'); return redirect('community')
+
+@login_required
+def exams(request):
+    exams=list(Exam.objects.filter(is_published=True).select_related('subject','lesson'))
+    locked_exam_messages={}
+    for exam in exams:
+        if exam.lesson_id:
+            lesson_gate=_lesson_gate_message(request,exam.lesson)
+            if lesson_gate:
+                exam.lock_message='أكمل امتحان الدرس السابق أولًا'
+                locked_exam_messages[exam.id]=exam.lock_message
+                continue
+        homework_gate=_homework_gate_message(request,exam)
+        if homework_gate:
+            exam.lock_message='حل واجب الدرس أولًا'
+            locked_exam_messages[exam.id]=exam.lock_message
+    return render(request,'portal/exams.html',{'exams':exams,'locked_exam_ids':set(locked_exam_messages),'attempts':Attempt.objects.filter(student=request.user).select_related('exam','exam__subject','exam__lesson')[:12]})
+
+@login_required
+def take_exam(request, exam_id):
+    exam=get_object_or_404(Exam.objects.prefetch_related('questions'),pk=exam_id,is_published=True); questions=list(exam.questions.all())
+    session_key=f'exam_started_{exam.id}'
+    homework_key=f'homework_flow_{exam.id}'
+    if exam.lesson_id:
+        lesson_gate=_lesson_gate_message(request,exam.lesson)
+        if lesson_gate:
+            messages.warning(request,lesson_gate)
+            return redirect('subject',slug=exam.lesson.unit.subject.slug)
+    homework_gate=_homework_gate_message(request,exam)
+    if homework_gate:
+        messages.warning(request,homework_gate)
+        return redirect('lesson',lesson_id=exam.lesson_id) if exam.lesson_id else redirect('exams')
+    previous=Attempt.objects.filter(exam=exam,student=request.user).order_by('-completed_at').first()
+    if previous and not exam.allow_retake:
+        return redirect('exam_result',attempt_id=previous.id)
+    if not questions:
+        messages.info(request,'التقييم لم يجهزه المدرس بعد.')
+        return redirect('lesson',lesson_id=exam.lesson_id) if exam.lesson_id else redirect('exams')
+    if exam.kind=='homework':
+        flow=request.session.get(homework_key) or {'index':0,'selections':{},'responses':{},'checked':False,'selected':''}
+        current_index=min(max(int(flow.get('index',0)),0),len(questions)-1)
+        current_question=questions[current_index]
+        error=''
+        notice=''
+        if request.method=='POST':
+            action=request.POST.get('action','')
+            posted_question=request.POST.get('question_id','')
+            # The server owns the current step so changing a hidden index cannot skip questions.
+            if posted_question!=str(current_question.id):
+                messages.error(request,'جاوب على السؤال الحالي قبل ما تنتقل للسؤال اللي بعده.')
+            elif action=='check' and current_question.question_type=='mcq':
+                selected=request.POST.get(f'q{current_question.id}','')
+                allowed={'a':current_question.option_a,'b':current_question.option_b,'c':current_question.option_c,'d':current_question.option_d}
+                flow['selected']=selected if allowed.get(selected) else ''
+                if not flow['selected']:
+                    error='اختار إجابة الأول.'
+                elif not current_question.correct:
+                    error='الإجابة النموذجية لهذا السؤال غير متاحة حاليًا. بلغ المدرس عشان يراجعها.'
+                elif flow['selected']!=current_question.correct:
+                    error='خطأ، جرّب إجابة تانية.'
+                else:
+                    flow['checked']=True
+                    notice='إجابة صحيحة! تقدر تنتقل للسؤال اللي بعده.'
+                request.session[homework_key]=flow
+            elif action=='next':
+                if current_question.question_type=='mcq':
+                    if not flow.get('checked'):
+                        error='اختار الإجابة الصحيحة عشان تقدر تكمل.'
+                    else:
+                        flow['selections'][str(current_question.id)]=current_question.correct
+                        flow['index']=current_index+1
+                        if flow['index']<len(questions):
+                            flow['checked']=False
+                            flow['selected']=''
+                else:
+                    response=request.POST.get(f'q{current_question.id}','').strip()[:10000]
+                    if not response:
+                        error='اكتب إجابتك قبل ما تنتقل للسؤال اللي بعده.'
+                    else:
+                        flow['responses'][str(current_question.id)]=response
+                        flow['index']=current_index+1
+                if not error:
+                    if flow['index']>=len(questions):
+                        flow['index']=len(questions)-1
+                        flow['ready_to_submit']=True
+                        current_index=len(questions)-1
+                        current_question=questions[current_index]
+                    request.session[homework_key]=flow
+            elif action=='submit' and flow.get('ready_to_submit'):
+                attempt=Attempt.objects.create(exam=exam,student=request.user,total=sum(q.points for q in questions),reviewed=True,is_complete=True)
+                score=0
+                for q in questions:
+                    if q.question_type=='written':
+                        response=flow.get('responses',{}).get(str(q.id),'')
+                        AttemptAnswer.objects.create(attempt=attempt,question=q,response=response,points_awarded=None)
+                        attempt.reviewed=False
+                    else:
+                        selected=flow.get('selections',{}).get(str(q.id),'')
+                        if q.correct:
+                            correct=bool(selected and selected==q.correct)
+                            awarded=q.points if correct else 0
+                            score+=awarded
+                            AttemptAnswer.objects.create(attempt=attempt,question=q,selected=selected,is_correct=correct,points_awarded=awarded)
+                        else:
+                            AttemptAnswer.objects.create(attempt=attempt,question=q,selected=selected,is_correct=None,points_awarded=None)
+                            attempt.reviewed=False
+                attempt.score=score
+                attempt.save(update_fields=['score','reviewed'])
+                request.session.pop(homework_key,None)
+                return redirect('exam_result',attempt_id=attempt.id)
+            else:
+                error='كمل خطوات الواجب بالترتيب عشان تسلّم إجاباتك.'
+
+        if flow.get('index',0)>=len(questions):
+            flow['index']=len(questions)-1
+        current_index=flow['index']
+        current_question=questions[current_index]
+        if request.method=='GET' and flow.get('checked'):
+            notice='إجابة صحيحة! تقدر تنتقل للسؤال اللي بعده.'
+        resources={r.kind:r for r in exam.lesson.resources.all()} if exam.lesson_id else {}
+        return render(request,'portal/take_exam.html',{
+            'exam':exam,'questions':questions,'question':current_question,
+            'question_number':current_index+1,'question_count':len(questions),
+            'selected':flow.get('selected',''),'checked':flow.get('checked',False),
+            'saved_response':flow.get('responses',{}).get(str(current_question.id),''),
+            'ready_to_submit':flow.get('ready_to_submit',False),
+            'error':error,'notice':notice,'resources':resources,
+        })
+    exam_flow_key=f'exam_flow_{exam.id}'
+    flow=request.session.get(exam_flow_key) or {'index':0,'selections':{},'responses':{},'selected':''}
+    current_index=min(max(int(flow.get('index',0)),0),len(questions)-1)
+    current_question=questions[current_index]
+    if exam.duration_minutes and not request.session.get(session_key):
+        request.session[session_key]=timezone.now().timestamp()
+    started=request.session.get(session_key,timezone.now().timestamp())
+    timed_out=bool(exam.duration_minutes and timezone.now().timestamp()-started>exam.duration_minutes*60+5)
+    error=''
+
+    def finish_exam():
+        attempt=Attempt.objects.create(exam=exam,student=request.user,total=sum(q.points for q in questions),reviewed=True)
+        score=0
+        for q in questions:
+            if q.question_type=='written':
+                response=flow.get('responses',{}).get(str(q.id),'')
+                AttemptAnswer.objects.create(attempt=attempt,question=q,response=response,points_awarded=None)
+                attempt.reviewed=False
+            else:
+                selected=flow.get('selections',{}).get(str(q.id),'')
+                allowed={'a':q.option_a,'b':q.option_b,'c':q.option_c,'d':q.option_d}
+                if not allowed.get(selected): selected=''
+                if q.correct:
+                    correct=bool(selected and selected==q.correct)
+                    awarded=q.points if correct else 0
+                    score+=awarded
+                    AttemptAnswer.objects.create(attempt=attempt,question=q,selected=selected,is_correct=correct,points_awarded=awarded)
+                else:
+                    AttemptAnswer.objects.create(attempt=attempt,question=q,selected=selected,is_correct=None,points_awarded=None)
+                    attempt.reviewed=False
+        attempt.score=score
+        attempt.is_complete=all(
+            bool(flow.get('responses',{}).get(str(q.id))) if q.question_type=='written'
+            else bool(flow.get('selections',{}).get(str(q.id)))
+            for q in questions
+        )
+        attempt.save(update_fields=['score','reviewed','is_complete'])
+        request.session.pop(exam_flow_key,None)
+        request.session.pop(session_key,None)
+        return attempt
+
+    if request.method=='POST':
+        posted_question=request.POST.get('question_id','')
+        action=request.POST.get('action','')
+        if posted_question==str(current_question.id):
+            if current_question.question_type=='written':
+                current_response=request.POST.get(f'q{current_question.id}','').strip()[:10000]
+                if current_response: flow['responses'][str(current_question.id)]=current_response
+            else:
+                selected=request.POST.get(f'q{current_question.id}','')
+                allowed={'a':current_question.option_a,'b':current_question.option_b,'c':current_question.option_c,'d':current_question.option_d}
+                if allowed.get(selected): flow['selections'][str(current_question.id)]=selected
+        if timed_out or action=='timeout':
+            attempt=finish_exam()
+            return redirect('exam_result',attempt_id=attempt.id)
+        if posted_question!=str(current_question.id):
+            error='جاوب على السؤال الحالي قبل ما تنتقل للسؤال اللي بعده.'
+        elif action in ('next','submit'):
+            has_answer=(bool(flow.get('responses',{}).get(str(current_question.id))) if current_question.question_type=='written'
+                        else bool(flow.get('selections',{}).get(str(current_question.id))))
+            if not has_answer:
+                error='جاوب على السؤال قبل ما تكمل.'
+            elif action=='submit' and current_index==len(questions)-1:
+                request.session[exam_flow_key]=flow
+                attempt=finish_exam()
+                return redirect('exam_result',attempt_id=attempt.id)
+            elif action=='next' and current_index<len(questions)-1:
+                flow['index']=current_index+1
+                flow['selected']=''
+                request.session[exam_flow_key]=flow
+                current_index+=1
+                current_question=questions[current_index]
+            else:
+                error='تنقّل بين الأسئلة بالترتيب، وبعد آخر سؤال سلّم الامتحان.'
+        request.session[exam_flow_key]=flow
+
+    started=request.session.get(session_key,timezone.now().timestamp())
+    remaining=max(0,math.ceil(exam.duration_minutes*60-(timezone.now().timestamp()-started))) if exam.duration_minutes else None
+    resources={r.kind:r for r in exam.lesson.resources.all()} if exam.lesson_id else {}
+    return render(request,'portal/take_exam.html',{
+        'exam':exam,'questions':questions,'question':current_question,
+        'question_number':current_index+1,'question_count':len(questions),
+        'selected':flow.get('selections',{}).get(str(current_question.id),''),
+        'saved_response':flow.get('responses',{}).get(str(current_question.id),''),
+        'remaining_seconds':remaining,'resources':resources,'error':error,
+    })
+
+@login_required
+def exam_result(request, attempt_id):
+    attempt=get_object_or_404(Attempt.objects.select_related('exam','exam__subject').prefetch_related('answers__question'),pk=attempt_id,student=request.user)
+    return render(request,'portal/result.html',{'attempt':attempt})
+
+@login_required
+@user_passes_test(lambda u:u.is_staff)
+def grade_attempt(request, attempt_id):
+    attempt=get_object_or_404(Attempt.objects.select_related('exam','student').prefetch_related('answers__question'),pk=attempt_id)
+    if request.method=='POST':
+        feedback=request.POST.get('teacher_feedback','')[:3000]
+        total_score=0; total_points=0; pending=False
+        for answer in attempt.answers.all():
+            points=answer.question.points; total_points+=points
+            if answer.question.question_type=='written' or answer.points_awarded is None:
+                raw=request.POST.get(f'grade_{answer.id}','').strip()
+                if raw=='': pending=True; continue
+                try: awarded=int(raw)
+                except ValueError: awarded=-1
+                if awarded<0 or awarded>points:
+                    messages.error(request,f'درجة السؤال يجب أن تكون بين 0 و{points}.')
+                    return render(request,'portal/grade_attempt.html',{'attempt':attempt})
+                answer.points_awarded=awarded
+                answer.is_correct=awarded==points
+                answer.teacher_feedback=request.POST.get(f'feedback_{answer.id}','')[:1500]
+                answer.save(update_fields=['points_awarded','is_correct','teacher_feedback'])
+            total_score+=answer.points_awarded or 0
+        attempt.score=total_score; attempt.total=total_points; attempt.reviewed=not pending; attempt.teacher_feedback=feedback
+        attempt.save(update_fields=['score','total','reviewed','teacher_feedback'])
+        messages.success(request,'تم حفظ التصحيح.' if attempt.reviewed else 'تم حفظ الدرجات، وباقي إجابات كتابية لم تُصحح بعد.')
+        return redirect('grade_attempt',attempt_id=attempt.id)
+    return render(request,'portal/grade_attempt.html',{'attempt':attempt})
+
+@user_passes_test(lambda u:u.is_staff)
+def pending_reviews(request):
+    attempts=Attempt.objects.filter(reviewed=False).select_related('student','exam','exam__subject').order_by('completed_at')
+    return render(request,'portal/pending_reviews.html',{'attempts':attempts})
+
+@login_required
+def progress(request):
+    subjects=Subject.objects.prefetch_related('units__lessons'); stats=[]
+    for s in subjects:
+        lessons=Lesson.objects.filter(unit__subject=s); total=lessons.count(); done=LessonProgress.objects.filter(student=request.user,lesson__unit__subject=s).count()
+        stats.append({'subject':s,'total':total,'done':done,'percent':round(done*100/total) if total else 0,'next':lessons.exclude(progress__student=request.user).first()})
+    return render(request,'portal/progress.html',{'stats':stats,'attempts':Attempt.objects.filter(student=request.user).select_related('exam','exam__subject').order_by('-completed_at')[:8]})
+
+@login_required
+@require_POST
+def complete_lesson(request, lesson_id):
+    lesson=get_object_or_404(Lesson.objects.select_related('unit__subject'),pk=lesson_id)
+    gate_message=_lesson_gate_message(request,lesson)
+    if gate_message:
+        messages.warning(request,gate_message)
+        return redirect('subject',slug=lesson.unit.subject.slug)
+    LessonProgress.objects.get_or_create(student=request.user,lesson=lesson)
+    return redirect('progress')
+
+@login_required
+def profile(request):
+    Profile.objects.get_or_create(user=request.user)
+    form=ProfileForm(request.POST or None,request.FILES or None,instance=request.user)
+    if request.method=='POST' and form.is_valid(): form.save(); messages.success(request,'اتحدث ملفك الشخصي.'); return redirect('profile')
+    return render(request,'portal/profile.html',{'form':form,'posts':request.user.posts.order_by('-created_at')[:5],'attempts':request.user.attempts.count()})
+
+@user_passes_test(lambda u:u.is_staff)
+def dashboard(request):
+    return render(request,'portal/dashboard.html',{'students':get_user_model().objects.filter(is_staff=False).count(),'posts':Post.objects.count(),'reports':Report.objects.count(),'resources':Resource.objects.count(),'subjects':Subject.objects.count(),'attempts':Attempt.objects.count(),'pending_reviews':Attempt.objects.filter(reviewed=False).count()})
+
+@login_required
+@user_passes_test(lambda u:u.is_superuser)
+def administrators(request):
+    form=AdminGrantForm(request.POST or None)
+    if request.method=='POST' and form.is_valid():
+        username=form.cleaned_data['username'].strip()
+        account=get_user_model().objects.filter(username__iexact=username).first()
+        if not account:
+            messages.error(request,'الحساب غير موجود. خلي الشخص ينشئ حسابًا أولًا.')
+        elif account.is_superuser:
+            messages.info(request,'هذا الحساب لديه صلاحيات مدير بالفعل.')
+        else:
+            account.is_staff=True
+            account.is_superuser=True
+            account.save(update_fields=['is_staff','is_superuser'])
+            messages.success(request,f'تم تعيين {account.username} مديرًا كامل الصلاحيات.')
+        return redirect('administrators')
+    admins=get_user_model().objects.filter(is_superuser=True).order_by('username')
+    return render(request,'portal/administrators.html',{'form':form,'admins':admins})
+
+@login_required
+@require_POST
+@user_passes_test(lambda u:u.is_superuser)
+def revoke_administrator(request, user_id):
+    account=get_object_or_404(get_user_model(),pk=user_id,is_superuser=True)
+    if account.pk==request.user.pk:
+        messages.error(request,'ما ينفعش تلغي صلاحيات حسابك الحالي من هنا.')
+    elif get_user_model().objects.filter(is_superuser=True).count()<=1:
+        messages.error(request,'لازم يفضل فيه مدير كامل الصلاحيات واحد على الأقل.')
+    else:
+        account.is_superuser=False
+        account.is_staff=False
+        account.save(update_fields=['is_staff','is_superuser'])
+        messages.success(request,f'تم إلغاء صلاحيات المدير {account.username}.')
+    return redirect('administrators')

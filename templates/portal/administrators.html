@@ -1,0 +1,9 @@
+{% extends 'portal/base.html' %}
+{% block title %}إدارة مديري المنصة · 3mk shawaha{% endblock %}
+{% block content %}
+<section class="page-hero compact"><div class="container"><a class="crumb" href="{% url 'dashboard' %}">لوحة الإدارة ←</a><span class="eyebrow">للمدير الرئيسي فقط</span><h1>مديرو المنصة</h1><p>عيّن مديرًا من حساب موجود. المدير الجديد سيحصل على صلاحيات إدارة كاملة.</p></div></section>
+<section class="section"><div class="container admin-managers-layout">
+  <div class="form-card"><span class="eyebrow">إضافة مدير</span><h2>تعيين مدير جديد</h2><form method="post">{% csrf_token %}<label class="form-label" for="id_username">اسم المستخدم</label>{{ form.username }}{% for error in form.username.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}<small class="muted d-block mt-2">لازم يكون للشخص حساب طالب مسجل على المنصة أولًا.</small><button class="btn btn-gold mt-3">تعيين مدير كامل الصلاحيات</button></form></div>
+  <div class="side-card"><span class="eyebrow">المديرون الحاليون</span><h2>إدارة الوصول</h2>{% for admin in admins %}<div class="admin-manager-row"><div><b>{{ admin.first_name|default:admin.username }}</b><small>@{{ admin.username }}{% if admin.id == user.id %} · أنت{% endif %}</small></div>{% if admin.id != user.id and admins|length > 1 %}<form method="post" action="{% url 'revoke_administrator' admin.id %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">إلغاء الصلاحية</button></form>{% else %}<span class="status-pill">مدير كامل</span>{% endif %}</div>{% empty %}<p class="muted">لا يوجد مديرون.</p>{% endfor %}</div>
+</div></section>
+{% endblock %}
