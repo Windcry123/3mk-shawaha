@@ -150,3 +150,20 @@ input.form-control:focus, select.form-control:focus, select.form-select:focus, t
 .support-reply-form,.support-status-form { border-top:1px solid #e9edf2; padding-top:20px; margin-top:22px; }
 .support-status-form { max-width:440px; }
 @media(max-width:575.98px) { .support-ticket-row { align-items:flex-start; flex-direction:column; } .support-ticket-meta { width:100%; justify-content:space-between; } .support-message { max-width:100%; } .conversation-card { padding:17px; } .support-card-head h2 { font-size:19px; } }
+
+/* Internal team playbook */
+.team-structure { max-width:1080px; display:grid; gap:22px; }
+.team-department { background:#fff; border:1px solid #e3e8ef; border-radius:20px; padding:clamp(20px,4vw,34px); box-shadow:0 12px 32px rgba(8,22,41,.045); }
+.team-department-head { display:flex; align-items:center; gap:15px; margin-bottom:18px; }
+.team-number { width:48px; height:48px; flex:0 0 auto; display:grid; place-items:center; border-radius:15px; background:#f7f1e4; color:#b98b38; font-weight:900; }
+.team-department-head h2 { margin:2px 0 0; color:#102640; font-size:24px; font-weight:800; }
+.team-description { max-width:900px; color:#66758a; line-height:1.9; margin-bottom:25px; }
+.team-department h3 { color:#102640; font-size:17px; font-weight:800; margin:23px 0 12px; }
+.team-table { --bs-table-bg:transparent; --bs-table-color:#42546a; margin:0; vertical-align:middle; }
+.team-table thead th { color:#8b6a30; background:#faf7f0; font-size:13px; white-space:nowrap; }
+.team-table th,.team-table td { padding:13px 14px; border-color:#edf0f4; line-height:1.8; }
+.team-table tbody th { color:#102640; white-space:nowrap; }
+.team-kpis tbody td:last-child { color:#286b49; font-weight:700; }
+.team-note { padding:20px 24px; border-radius:16px; background:#f8f1e2; color:#5b4b2d; }
+.team-note p { margin:6px 0 0; line-height:1.8; }
+@media(max-width:575.98px) { .team-department-head h2 { font-size:20px; } .team-table th,.team-table td { min-width:120px; padding:10px; font-size:13px; } .team-kpis th:first-child { min-width:145px; } }

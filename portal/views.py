@@ -632,6 +632,10 @@ def support_ticket(request, ticket_id):
 def dashboard(request):
     return render(request,'portal/dashboard.html',{'students':get_user_model().objects.filter(is_staff=False).count(),'posts':Post.objects.count(),'reports':Report.objects.count(),'resources':Resource.objects.count(),'subjects':Subject.objects.count(),'attempts':Attempt.objects.count(),'pending_reviews':Attempt.objects.filter(reviewed=False).count(),'pending_topups':WalletTopUp.objects.filter(status=WalletTopUp.Status.PENDING).count(),'open_support_tickets':SupportTicket.objects.exclude(status=SupportTicket.Status.RESOLVED).count()})
 
+@user_passes_test(lambda u:u.is_staff)
+def team_structure(request):
+    return render(request, 'portal/team_structure.html')
+
 @login_required
 @user_passes_test(lambda u:u.is_superuser)
 def review_wallet_topups(request):
