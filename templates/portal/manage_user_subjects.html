@@ -1,0 +1,8 @@
+{% extends 'portal/base.html' %}
+{% block title %}إدارة الحسابات · Fokkaha Bac{% endblock %}
+{% block content %}
+<section class="page-hero compact"><div class="container"><a class="crumb" href="{% url 'manage_accounts' %}">← رجوع لإدارة الطلاب</a><span class="eyebrow">تفعيل المواد للطالب</span><h1>{{ account.get_full_name|default:account.username }}</h1><p>الحساب: <strong dir="ltr">{{ account.profile.phone_number|default:account.username }}</strong> · فتح المادة مجانًا لا يخصم رصيدًا من الطالب.</p></div></section>
+<section class="section"><div class="container admin-list grant-subject-list">
+{% for row in subject_rows %}<article class="admin-row grant-subject-row"><div class="admin-row-main"><b>{{ row.subject.name }}</b><span>سعر المادة: {{ row.subject.price_egp|floatformat:0 }} جنيه</span>{% if row.purchase %}<small>{% if row.purchase.is_comped %}مفتوحة مجانًا{% if row.purchase.granted_by %} بواسطة {{ row.purchase.granted_by.get_full_name|default:row.purchase.granted_by.username }}{% endif %}{% else %}مشتراة من الطالب{% endif %}</small>{% else %}<small>المادة غير مفعّلة لهذا الطالب</small>{% endif %}</div><div class="admin-row-actions">{% if row.purchase %}<span class="account-state account-state-active">مفتوحة ✓</span>{% else %}<form method="post">{% csrf_token %}<input type="hidden" name="subject_id" value="{{ row.subject.id }}"><button class="btn btn-gold">فتح مجانًا لهذا الطالب</button></form>{% endif %}</div></article>{% empty %}<div class="empty-state">لا توجد مواد مدفوعة مضافة للمنصة حتى الآن.</div>{% endfor %}
+</div></section>
+{% endblock %}

@@ -696,6 +696,29 @@ def toggle_account_status(request, user_id):
 
 @login_required
 @user_passes_test(lambda u:u.is_superuser)
+def manage_user_subjects(request, user_id):
+    account=get_object_or_404(get_user_model().objects.exclude(is_superuser=True),pk=user_id)
+    if request.method=='POST':
+        subject=get_object_or_404(Subject,pk=request.POST.get('subject_id'),price_egp__gt=0)
+        purchase,created=SubjectPurchase.objects.get_or_create(
+            user=account,
+            subject=subject,
+            defaults={'amount_paid':0,'is_comped':True,'granted_by':request.user},
+        )
+        if created:
+            messages.success(request,f'تم فتح مادة {subject.name} مجانًا لحساب {account.get_full_name() or account.username}.')
+        elif purchase.is_comped:
+            messages.info(request,'المادة مفتوحة لهذا الطالب بالفعل عن طريق الإدارة.')
+        else:
+            messages.info(request,'الطالب اشترى هذه المادة بالفعل؛ وصوله إليها مفعّل.')
+        return redirect('manage_user_subjects',user_id=account.id)
+    subjects=Subject.objects.filter(price_egp__gt=0).order_by('order','name')
+    purchases={item.subject_id:item for item in SubjectPurchase.objects.filter(user=account,subject__in=subjects).select_related('granted_by')}
+    subject_rows=[{'subject':subject,'purchase':purchases.get(subject.id)} for subject in subjects]
+    return render(request,'portal/manage_user_subjects.html',{'account':account,'subject_rows':subject_rows})
+
+@login_required
+@user_passes_test(lambda u:u.is_superuser)
 def administrators(request):
     form=AdminGrantForm(request.POST or None)
     if request.method=='POST' and form.is_valid():

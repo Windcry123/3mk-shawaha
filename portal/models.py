@@ -73,6 +73,8 @@ class SubjectPurchase(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='subject_purchases', on_delete=models.CASCADE)
     subject = models.ForeignKey(Subject, related_name='purchases', on_delete=models.CASCADE)
     amount_paid = models.DecimalField(max_digits=8, decimal_places=2)
+    is_comped = models.BooleanField('تفعيل مجاني من الإدارة', default=False)
+    granted_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='granted_subject_purchases', null=True, blank=True, on_delete=models.SET_NULL)
     purchased_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

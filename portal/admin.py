@@ -35,8 +35,8 @@ class WalletTopUpAdmin(admin.ModelAdmin):
     def has_add_permission(self, request): return False
 @admin.register(SubjectPurchase)
 class SubjectPurchaseAdmin(admin.ModelAdmin):
-    list_display=('user','subject','amount_paid','purchased_at')
-    list_filter=('subject','purchased_at')
+    list_display=('user','subject','amount_paid','is_comped','granted_by','purchased_at')
+    list_filter=('subject','is_comped','purchased_at')
     search_fields=('user__username','subject__name')
 class SupportMessageInline(admin.TabularInline):
     model = SupportMessage
