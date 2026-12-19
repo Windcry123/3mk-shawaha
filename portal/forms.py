@@ -3,7 +3,7 @@ from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.contrib.auth.models import User
 from decimal import Decimal
 import re
-from .models import Post, Comment, Profile, WalletTopUp
+from .models import Post, Comment, Profile, WalletTopUp, SupportTicket, SupportMessage
 
 class SignUpForm(UserCreationForm):
     first_name = forms.CharField(label='الاسم', max_length=150)
@@ -96,3 +96,43 @@ class WalletTopUpForm(forms.Form):
         if mobile and not re.fullmatch(r'01[0125]\d{8}', mobile):
             raise forms.ValidationError('اكتب رقم موبايل مصري صحيح يبدأ بـ 010 أو 011 أو 012 أو 015.')
         return mobile
+
+class SupportTicketForm(forms.ModelForm):
+    message = forms.CharField(
+        label='اشرح المشكلة', max_length=4000,
+        widget=forms.Textarea(attrs={'class':'form-control','rows':5,'placeholder':'اكتب ما الذي حدث، والخطوات التي قمت بها، وأي رسالة ظهرت لك.'}),
+    )
+
+    class Meta:
+        model = SupportTicket
+        fields = ('title','category')
+        labels = {'title':'عنوان المشكلة','category':'نوع المشكلة'}
+        widgets = {
+            'title': forms.TextInput(attrs={'class':'form-control','maxlength':160,'placeholder':'مثال: لا أستطيع فتح امتحان الدرس'}),
+            'category': forms.Select(attrs={'class':'form-select'}),
+        }
+
+    def clean_title(self):
+        title = self.cleaned_data['title'].strip()
+        if len(title) < 5:
+            raise forms.ValidationError('اكتب عنوانًا يوضح المشكلة (٥ أحرف على الأقل).')
+        return title
+
+    def clean_message(self):
+        message = self.cleaned_data['message'].strip()
+        if len(message) < 10:
+            raise forms.ValidationError('اشرح المشكلة بتفاصيل أكثر (١٠ أحرف على الأقل).')
+        return message
+
+class SupportMessageForm(forms.ModelForm):
+    class Meta:
+        model = SupportMessage
+        fields = ('body',)
+        labels = {'body':'اكتب ردك'}
+        widgets = {'body':forms.Textarea(attrs={'class':'form-control','rows':4,'maxlength':4000,'placeholder':'اكتب رسالتك هنا…'})}
+
+    def clean_body(self):
+        body = self.cleaned_data['body'].strip()
+        if len(body) < 2:
+            raise forms.ValidationError('اكتب رسالة قبل الإرسال.')
+        return body

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Subject, Unit, Lesson, Resource, ResourcePreview, Post, Comment, Report, Exam, Question, Attempt, AttemptAnswer, LessonProgress, Announcement, Profile, WalletTopUp, SubjectPurchase
+from .models import Subject, Unit, Lesson, Resource, ResourcePreview, Post, Comment, Report, Exam, Question, Attempt, AttemptAnswer, LessonProgress, Announcement, Profile, WalletTopUp, SubjectPurchase, SupportTicket, SupportMessage
 
 class QuestionInline(admin.TabularInline):
     model = Question
@@ -38,4 +38,16 @@ class SubjectPurchaseAdmin(admin.ModelAdmin):
     list_display=('user','subject','amount_paid','purchased_at')
     list_filter=('subject','purchased_at')
     search_fields=('user__username','subject__name')
+class SupportMessageInline(admin.TabularInline):
+    model = SupportMessage
+    extra = 0
+    readonly_fields = ('author','body','created_at')
+    can_delete = False
+@admin.register(SupportTicket)
+class SupportTicketAdmin(admin.ModelAdmin):
+    list_display = ('id','title','student','category','status','assigned_to','updated_at')
+    list_filter = ('status','category','created_at')
+    search_fields = ('title','student__username','student__profile__phone_number')
+    inlines = [SupportMessageInline]
+    readonly_fields = ('student','created_at','updated_at')
 admin.site.register([Unit,Lesson,Resource,ResourcePreview,Post,Comment,Report,LessonProgress,Announcement,Profile])

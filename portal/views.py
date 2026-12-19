@@ -11,8 +11,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 import math
-from .forms import SignUpForm, ProfileForm, PostForm, CommentForm, AdminGrantForm, WalletTopUpForm
-from .models import Subject, Post, Comment, Like, Report, Exam, Attempt, AttemptAnswer, LessonProgress, Lesson, Announcement, Profile, Resource, ResourcePreview, WalletTopUp, SubjectPurchase
+from .forms import SignUpForm, ProfileForm, PostForm, CommentForm, AdminGrantForm, WalletTopUpForm, SupportTicketForm, SupportMessageForm
+from .models import Subject, Post, Comment, Like, Report, Exam, Attempt, AttemptAnswer, LessonProgress, Lesson, Announcement, Profile, Resource, ResourcePreview, WalletTopUp, SubjectPurchase, SupportTicket, SupportMessage
 
 
 def _ordered_subject_lessons(subject):
@@ -562,9 +562,75 @@ def profile(request):
     if request.method=='POST' and form.is_valid(): form.save(); messages.success(request,'اتحدث ملفك الشخصي.'); return redirect('profile')
     return render(request,'portal/profile.html',{'form':form,'posts':request.user.posts.order_by('-created_at')[:5],'attempts':request.user.attempts.count()})
 
+@login_required
+def support_center(request):
+    form = SupportTicketForm()
+    if request.method == 'POST' and not request.user.is_staff:
+        form = SupportTicketForm(request.POST)
+        if form.is_valid():
+            with transaction.atomic():
+                ticket = form.save(commit=False)
+                ticket.student = request.user
+                ticket.save()
+                SupportMessage.objects.create(ticket=ticket, author=request.user, body=form.cleaned_data['message'])
+            messages.success(request, 'وصل طلبك لفريق الدعم الفني. تقدر تتابع الرد من هنا.')
+            return redirect('support_ticket', ticket_id=ticket.id)
+
+    if request.user.is_staff:
+        tickets = SupportTicket.objects.select_related('student','assigned_to').prefetch_related('messages').order_by('status', '-updated_at')
+        context = {'tickets':tickets, 'open_count':tickets.exclude(status=SupportTicket.Status.RESOLVED).count()}
+    else:
+        tickets = SupportTicket.objects.filter(student=request.user).prefetch_related('messages').order_by('-updated_at')
+        context = {'tickets':tickets, 'form':form}
+    return render(request, 'portal/support.html', context)
+
+@login_required
+def support_ticket(request, ticket_id):
+    ticket = get_object_or_404(
+        SupportTicket.objects.select_related('student','assigned_to').prefetch_related('messages__author'),
+        pk=ticket_id,
+    )
+    if ticket.student_id != request.user.id and not request.user.is_staff:
+        raise Http404
+
+    form = SupportMessageForm(request.POST or None)
+    if request.method == 'POST' and 'send_message' in request.POST and form.is_valid():
+        with transaction.atomic():
+            message = form.save(commit=False)
+            message.ticket = ticket
+            message.author = request.user
+            message.save()
+            ticket.status = SupportTicket.Status.WAITING_STUDENT if request.user.is_staff else SupportTicket.Status.IN_PROGRESS
+            if request.user.is_staff and not ticket.assigned_to_id:
+                ticket.assigned_to = request.user
+            ticket.save(update_fields=['status','assigned_to','updated_at'])
+        messages.success(request, 'تم إرسال ردك.')
+        return redirect('support_ticket', ticket_id=ticket.id)
+
+    if request.method == 'POST' and 'update_status' in request.POST and request.user.is_staff:
+        status = request.POST.get('status')
+        valid_statuses = {choice for choice, _label in SupportTicket.Status.choices}
+        if status in valid_statuses:
+            ticket.status = status
+            if not ticket.assigned_to_id:
+                ticket.assigned_to = request.user
+            ticket.save(update_fields=['status','assigned_to','updated_at'])
+            messages.success(request, 'تم تحديث حالة الطلب.')
+            return redirect('support_ticket', ticket_id=ticket.id)
+        messages.error(request, 'حالة الطلب غير صحيحة.')
+
+    latest_message = ticket.messages.order_by('-created_at','-id').first()
+    return render(request, 'portal/support_ticket.html', {
+        'ticket':ticket,
+        'messages_list':ticket.messages.all(),
+        'form':form,
+        'status_choices':SupportTicket.Status.choices,
+        'has_new_reply':bool(not request.user.is_staff and latest_message and latest_message.author.is_staff),
+    })
+
 @user_passes_test(lambda u:u.is_staff)
 def dashboard(request):
-    return render(request,'portal/dashboard.html',{'students':get_user_model().objects.filter(is_staff=False).count(),'posts':Post.objects.count(),'reports':Report.objects.count(),'resources':Resource.objects.count(),'subjects':Subject.objects.count(),'attempts':Attempt.objects.count(),'pending_reviews':Attempt.objects.filter(reviewed=False).count(),'pending_topups':WalletTopUp.objects.filter(status=WalletTopUp.Status.PENDING).count()})
+    return render(request,'portal/dashboard.html',{'students':get_user_model().objects.filter(is_staff=False).count(),'posts':Post.objects.count(),'reports':Report.objects.count(),'resources':Resource.objects.count(),'subjects':Subject.objects.count(),'attempts':Attempt.objects.count(),'pending_reviews':Attempt.objects.filter(reviewed=False).count(),'pending_topups':WalletTopUp.objects.filter(status=WalletTopUp.Status.PENDING).count(),'open_support_tickets':SupportTicket.objects.exclude(status=SupportTicket.Status.RESOLVED).count()})
 
 @login_required
 @user_passes_test(lambda u:u.is_superuser)

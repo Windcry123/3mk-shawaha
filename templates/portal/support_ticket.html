@@ -1,0 +1,11 @@
+{% extends 'portal/base.html' %}
+{% block title %}طلب دعم #{{ ticket.id }} | Fokkaha Bac{% endblock %}
+{% block content %}
+<section class="page-hero compact"><div class="container"><a class="support-back" href="{% url 'support' %}">→ رجوع للدعم الفني</a><span class="eyebrow">{{ ticket.get_category_display }} · طلب #{{ ticket.id }}</span><h1>{{ ticket.title }}</h1><p>أُرسل {{ ticket.created_at|date:'j/n/Y، g:i a' }}{% if user.is_staff %} · الطالب: {{ ticket.student.get_full_name|default:ticket.student.username }}{% endif %}</p><span class="support-status status-{{ ticket.status }}">{{ ticket.get_status_display }}</span></div></section>
+<section class="section"><div class="container support-layout"><div class="support-card conversation-card">
+{% if has_new_reply %}<div class="alert alert-success">فريق الدعم رد على طلبك. راجع الرسائل بالأسفل.</div>{% endif %}
+<div class="conversation-list">{% for item in messages_list %}<article class="support-message {% if item.author.is_staff %}message-staff{% else %}message-student{% endif %}"><div class="support-message-head"><b>{% if item.author.is_staff %}فريق الدعم الفني{% else %}{{ item.author.get_full_name|default:item.author.username }}{% endif %}</b><time>{{ item.created_at|date:'j/n/Y، g:i a' }}</time></div><p>{{ item.body|linebreaksbr }}</p></article>{% endfor %}</div>
+{% if user.is_staff %}<form method="post" class="support-status-form">{% csrf_token %}<input type="hidden" name="update_status" value="1"><label class="form-label" for="ticket-status">حالة الطلب</label><div class="d-flex gap-2"><select class="form-select" name="status" id="ticket-status">{% for value,label in status_choices %}<option value="{{ value }}" {% if ticket.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="btn btn-outline-gold">تحديث</button></div></form>{% endif %}
+<form method="post" class="support-reply-form">{% csrf_token %}<label class="form-label" for="{{ form.body.id_for_label }}">{% if user.is_staff %}اكتب ردك للطالب{% else %}اكتب ردًا أو أضف تفاصيل{% endif %}</label>{{ form.body }}{% for error in form.body.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}<button class="btn btn-gold mt-3" name="send_message" value="1">إرسال الرد ←</button></form>
+</div></div></section>
+{% endblock %}

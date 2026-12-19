@@ -202,3 +202,41 @@ class Announcement(models.Model):
     body = models.TextField()
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+class SupportTicket(models.Model):
+    class Category(models.TextChoices):
+        ACCOUNT = 'account', 'الحساب وتسجيل الدخول'
+        LESSON = 'lesson', 'الدروس والملفات'
+        ASSESSMENT = 'assessment', 'الواجبات والامتحانات'
+        PAYMENT = 'payment', 'المحفظة وفتح المواد'
+        OTHER = 'other', 'مشكلة أخرى'
+
+    class Status(models.TextChoices):
+        OPEN = 'open', 'جديد'
+        IN_PROGRESS = 'in_progress', 'قيد المتابعة'
+        WAITING_STUDENT = 'waiting_student', 'بانتظار رد الطالب'
+        RESOLVED = 'resolved', 'تم الحل'
+
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='support_tickets', on_delete=models.CASCADE)
+    assigned_to = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='assigned_support_tickets', null=True, blank=True, on_delete=models.SET_NULL)
+    title = models.CharField(max_length=160)
+    category = models.CharField(max_length=16, choices=Category.choices, default=Category.OTHER)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at', '-id']
+
+    def __str__(self): return f'طلب #{self.pk} · {self.title}'
+
+class SupportMessage(models.Model):
+    ticket = models.ForeignKey(SupportTicket, related_name='messages', on_delete=models.CASCADE)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='support_messages', on_delete=models.CASCADE)
+    body = models.TextField(max_length=4000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+
+    def __str__(self): return f'رد على {self.ticket_id} من {self.author}'
