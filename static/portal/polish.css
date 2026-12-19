@@ -195,3 +195,13 @@ input.form-control:focus, select.form-control:focus, select.form-select:focus, t
 .grant-subject-row .admin-row-actions form { margin:0; }
 @media(max-width:767.98px) { .admin-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; } .admin-stat { min-height:118px; padding:17px; } .admin-stat b { font-size:29px; } .admin-actions-grid { grid-template-columns:1fr; } }
 @media(max-width:420px) { .admin-stats-grid { grid-template-columns:1fr 1fr; } .admin-stat { min-height:105px; padding:14px; } .admin-action { padding:14px; gap:11px; } .admin-action-icon { width:39px; height:39px; } }
+.team-assign-layout { max-width:900px; display:grid; gap:18px; }
+.team-assign-form { max-width:650px; }
+.team-member-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px 0; border-top:1px solid #edf0f4; }
+.team-member-row>div { display:grid; gap:4px; }
+.team-member-row b { color:#102640; }
+.team-member-row small { color:#7d8a9c; }
+.team-member-department { color:#9a742e; font-size:13px; font-weight:700; }
+.team-structure-link { color:#f0d391; font-weight:700; text-decoration:none; }
+.team-structure-link:hover { color:#fff; }
+@media(max-width:575.98px) { .team-member-row { align-items:flex-start; flex-direction:column; } .team-member-row form,.team-member-row button { width:100%; } }

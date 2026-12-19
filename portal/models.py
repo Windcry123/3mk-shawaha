@@ -242,3 +242,19 @@ class SupportMessage(models.Model):
         ordering = ['created_at', 'id']
 
     def __str__(self): return f'رد على {self.ticket_id} من {self.author}'
+
+class TeamMembership(models.Model):
+    class Department(models.TextChoices):
+        TECH_SUPPORT = 'tech_support', 'التطوير والدعم الفني'
+        MARKETING_GROWTH = 'marketing_growth', 'التسويق وجذب الطلاب'
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='team_memberships', on_delete=models.CASCADE)
+    department = models.CharField(max_length=24, choices=Department.choices)
+    assigned_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='team_assignments_made', null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['department', 'user__username']
+        constraints = [models.UniqueConstraint(fields=['user','department'], name='unique_user_team_department')]
+
+    def __str__(self): return f'{self.user} · {self.get_department_display()}'

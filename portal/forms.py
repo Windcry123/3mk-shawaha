@@ -1,9 +1,10 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.contrib.auth.models import User
+from django.db.models import Q
 from decimal import Decimal
 import re
-from .models import Post, Comment, Profile, WalletTopUp, SupportTicket, SupportMessage
+from .models import Post, Comment, Profile, WalletTopUp, SupportTicket, SupportMessage, TeamMembership
 
 class SignUpForm(UserCreationForm):
     first_name = forms.CharField(label='الاسم', max_length=150)
@@ -136,3 +137,19 @@ class SupportMessageForm(forms.ModelForm):
         if len(body) < 2:
             raise forms.ValidationError('اكتب رسالة قبل الإرسال.')
         return body
+
+class TeamMembershipForm(forms.Form):
+    username = forms.CharField(label='رقم موبايل أو اسم مستخدم الحساب', max_length=150, widget=forms.TextInput(attrs={'class':'form-control','autocomplete':'off','placeholder':'مثال: 01xxxxxxxxx'}))
+    department = forms.ChoiceField(label='القسم', choices=TeamMembership.Department.choices, widget=forms.Select(attrs={'class':'form-select'}))
+
+    def clean(self):
+        cleaned=super().clean()
+        username=(cleaned.get('username') or '').strip()
+        department=cleaned.get('department')
+        account=User.objects.filter(Q(username__iexact=username)|Q(profile__phone_number=username)).exclude(is_superuser=True).distinct().first()
+        if username and not account:
+            self.add_error('username','مش لاقي حساب طالب أو عضو فريق بالرقم أو اسم المستخدم ده.')
+        elif account and department and TeamMembership.objects.filter(user=account,department=department).exists():
+            self.add_error('department','الشخص متعيّن في القسم ده بالفعل.')
+        cleaned['account']=account
+        return cleaned

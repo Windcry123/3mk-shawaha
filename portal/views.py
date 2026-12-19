@@ -11,12 +11,17 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 import math
-from .forms import SignUpForm, ProfileForm, PostForm, CommentForm, AdminGrantForm, WalletTopUpForm, SupportTicketForm, SupportMessageForm
-from .models import Subject, Post, Comment, Like, Report, Exam, Attempt, AttemptAnswer, LessonProgress, Lesson, Announcement, Profile, Resource, ResourcePreview, WalletTopUp, SubjectPurchase, SupportTicket, SupportMessage
+from .forms import SignUpForm, ProfileForm, PostForm, CommentForm, AdminGrantForm, WalletTopUpForm, SupportTicketForm, SupportMessageForm, TeamMembershipForm
+from .models import Subject, Post, Comment, Like, Report, Exam, Attempt, AttemptAnswer, LessonProgress, Lesson, Announcement, Profile, Resource, ResourcePreview, WalletTopUp, SubjectPurchase, SupportTicket, SupportMessage, TeamMembership
 
 
 def _ordered_subject_lessons(subject):
     return list(Lesson.objects.filter(unit__subject=subject).select_related('unit').order_by('unit__order','order','id'))
+
+def _can_manage_support(user):
+    if not user.is_authenticated:
+        return False
+    return user.is_staff or TeamMembership.objects.filter(user=user,department=TeamMembership.Department.TECH_SUPPORT).exists()
 
 
 def _lesson_gate_message(request, lesson):
@@ -564,8 +569,9 @@ def profile(request):
 
 @login_required
 def support_center(request):
+    is_support_agent=_can_manage_support(request.user)
     form = SupportTicketForm()
-    if request.method == 'POST' and not request.user.is_staff:
+    if request.method == 'POST' and not is_support_agent:
         form = SupportTicketForm(request.POST)
         if form.is_valid():
             with transaction.atomic():
@@ -576,12 +582,13 @@ def support_center(request):
             messages.success(request, 'وصل طلبك لفريق الدعم الفني. تقدر تتابع الرد من هنا.')
             return redirect('support_ticket', ticket_id=ticket.id)
 
-    if request.user.is_staff:
+    if is_support_agent:
         tickets = SupportTicket.objects.select_related('student','assigned_to').prefetch_related('messages').order_by('status', '-updated_at')
         context = {'tickets':tickets, 'open_count':tickets.exclude(status=SupportTicket.Status.RESOLVED).count()}
     else:
         tickets = SupportTicket.objects.filter(student=request.user).prefetch_related('messages').order_by('-updated_at')
         context = {'tickets':tickets, 'form':form}
+    context['is_support_agent']=is_support_agent
     return render(request, 'portal/support.html', context)
 
 @login_required
@@ -590,7 +597,8 @@ def support_ticket(request, ticket_id):
         SupportTicket.objects.select_related('student','assigned_to').prefetch_related('messages__author'),
         pk=ticket_id,
     )
-    if ticket.student_id != request.user.id and not request.user.is_staff:
+    is_support_agent=_can_manage_support(request.user)
+    if ticket.student_id != request.user.id and not is_support_agent:
         raise Http404
 
     form = SupportMessageForm(request.POST or None)
@@ -600,14 +608,14 @@ def support_ticket(request, ticket_id):
             message.ticket = ticket
             message.author = request.user
             message.save()
-            ticket.status = SupportTicket.Status.WAITING_STUDENT if request.user.is_staff else SupportTicket.Status.IN_PROGRESS
-            if request.user.is_staff and not ticket.assigned_to_id:
+            ticket.status = SupportTicket.Status.WAITING_STUDENT if is_support_agent else SupportTicket.Status.IN_PROGRESS
+            if is_support_agent and not ticket.assigned_to_id:
                 ticket.assigned_to = request.user
             ticket.save(update_fields=['status','assigned_to','updated_at'])
         messages.success(request, 'تم إرسال ردك.')
         return redirect('support_ticket', ticket_id=ticket.id)
 
-    if request.method == 'POST' and 'update_status' in request.POST and request.user.is_staff:
+    if request.method == 'POST' and 'update_status' in request.POST and is_support_agent:
         status = request.POST.get('status')
         valid_statuses = {choice for choice, _label in SupportTicket.Status.choices}
         if status in valid_statuses:
@@ -620,12 +628,16 @@ def support_ticket(request, ticket_id):
         messages.error(request, 'حالة الطلب غير صحيحة.')
 
     latest_message = ticket.messages.order_by('-created_at','-id').first()
+    messages_list=list(ticket.messages.select_related('author'))
+    support_message_ids={item.id for item in messages_list if _can_manage_support(item.author)}
     return render(request, 'portal/support_ticket.html', {
         'ticket':ticket,
-        'messages_list':ticket.messages.all(),
+        'messages_list':messages_list,
+        'support_message_ids':support_message_ids,
         'form':form,
         'status_choices':SupportTicket.Status.choices,
-        'has_new_reply':bool(not request.user.is_staff and latest_message and latest_message.author.is_staff),
+        'is_support_agent':is_support_agent,
+        'has_new_reply':bool(not is_support_agent and latest_message and _can_manage_support(latest_message.author)),
     })
 
 @user_passes_test(lambda u:u.is_staff)
@@ -635,6 +647,24 @@ def dashboard(request):
 @user_passes_test(lambda u:u.is_staff)
 def team_structure(request):
     return render(request, 'portal/team_structure.html')
+
+@login_required
+@user_passes_test(lambda u:u.is_superuser)
+def manage_team_members(request):
+    if request.method=='POST' and 'remove_membership' in request.POST:
+        membership=get_object_or_404(TeamMembership,pk=request.POST.get('remove_membership'))
+        removed_name=membership.user.get_full_name() or membership.user.username
+        removed_department=membership.get_department_display()
+        membership.delete()
+        messages.success(request,f'تم إزالة {removed_name} من قسم {removed_department}.')
+        return redirect('manage_team_members')
+    form=TeamMembershipForm(request.POST or None)
+    if request.method=='POST' and form.is_valid():
+        membership=TeamMembership.objects.create(user=form.cleaned_data['account'],department=form.cleaned_data['department'],assigned_by=request.user)
+        messages.success(request,f'تم تعيين {membership.user.get_full_name() or membership.user.username} في قسم {membership.get_department_display()}.')
+        return redirect('manage_team_members')
+    memberships=TeamMembership.objects.select_related('user','assigned_by')
+    return render(request,'portal/manage_team_members.html',{'form':form,'memberships':memberships})
 
 @login_required
 @user_passes_test(lambda u:u.is_superuser)
