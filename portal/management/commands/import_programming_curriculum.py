@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db.models import Max
 
 from portal.models import Lesson, Subject, Unit
 
@@ -41,6 +42,17 @@ class Command(BaseCommand):
                 summary = '\n\n'.join(pieces)
                 lesson, _ = Lesson.objects.update_or_create(unit=unit, title=lesson_data['title'], defaults={'order': lesson_index, 'summary': summary})
                 imported += 1
+        final_unit = Unit.objects.filter(subject=subject).order_by('-order').first()
+        if final_unit:
+            Lesson.objects.update_or_create(
+                unit=final_unit,
+                title='15. 3D المنهج كله',
+                defaults={
+                    'order': (final_unit.lessons.exclude(title='15. 3D المنهج كله').aggregate(max_order=Max('order'))['max_order'] or 0) + 1,
+                    'summary': 'افتح تجربة ثلاثية الأبعاد تفاعلية تشمل منهج البرمجة والذكاء الاصطناعي كاملًا.',
+                },
+            )
+            imported += 1
         # Remove only the seeded placeholder unit after the real curriculum is present.
         Unit.objects.filter(subject=subject, title__startswith='وحدة تجريبية').delete()
         self.stdout.write(self.style.SUCCESS(f'Imported {len(units_data)} units and {imported} programming lessons.'))

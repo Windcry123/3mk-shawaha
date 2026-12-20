@@ -750,6 +750,12 @@
   @media (max-width:720px) { .visual-map { grid-template-columns:1fr; padding:16px; } .visual-steps { grid-template-columns:repeat(2,1fr); } }
   @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; } }
   .assessment-list { counter-reset:none; }
+  .assessment-launch-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:18px 0 22px; }
+  .assessment-launch { display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-height:90px; padding:16px 18px; border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--text); font:inherit; text-align:right; text-decoration:none; cursor:pointer; transition:transform .2s,border-color .2s,box-shadow .2s; }
+  .assessment-launch:hover,.assessment-launch.active { transform:translateY(-2px); border-color:var(--teal); box-shadow:var(--shadow); }
+  .assessment-launch strong { font-size:1rem; }
+  .assessment-launch span { color:var(--text-muted); font-size:.84rem; }
+  @media(max-width:560px) { .assessment-launch-grid { grid-template-columns:1fr; } }
   .assessment-list > li { padding:13px 16px; }
   .assessment-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px; }
   .assessment-options label { padding:8px 10px; border:1px solid var(--border); border-radius:9px; cursor:pointer; background:rgba(148,163,184,.06); }
@@ -759,6 +765,9 @@
   .answer-key summary { cursor:pointer; font-weight:800; color:var(--text); }
   .answer-key h3 { margin:14px 0 6px; color:var(--text); }
   .answer-key li { margin:5px 24px 5px 0; color:var(--text); }
+  .lesson-locked #unitNav,
+  .lesson-locked .visual-map,
+  .lesson-locked #lessonTabs { display:none !important; }
   @media(max-width:560px) { .assessment-options { grid-template-columns:1fr; } }
 </style>
 </head>
@@ -849,9 +858,11 @@
   </section>
 
   <section class="grammar-section" id="assessmentSection" aria-labelledby="assessmentHeading" style="margin-top:24px">
-    <div class="section-head"><div><h2 class="section-title" id="assessmentHeading"><span class="accent-dot"></span>واجب وامتحان الدرس</h2><p class="section-desc">اختار درسًا من تبويبات الشرح؛ هتظهر أسئلته وإجاباته هنا.</p></div></div>
-    <div class="lesson-tabs" id="assessmentTabs" role="tablist" aria-label="اختيار نوع التدريب"><button type="button" class="lesson-tab active" data-assessment="homework">الواجب</button><button type="button" class="lesson-tab" data-assessment="exam">الامتحان</button></div>
-    <div id="assessmentContainer"></div>
+    <div class="section-head"><div><h2 class="section-title" id="assessmentHeading"><span class="accent-dot"></span>تدريبات الدرس</h2><p class="section-desc">اختار الواجب أو الامتحان لفتح أسئلة الدرس الحالي.</p></div></div>
+    <div class="assessment-launch-grid" id="assessmentTabs" role="group" aria-label="اختيار تقييم الدرس">
+      <a class="assessment-launch" data-assessment="homework" href="#"><strong>الواجب</strong><span>اضغط على الواجب لفتحه · ٢٥ اختر و٥ مقالي</span></a>
+      <a class="assessment-launch" data-assessment="exam" href="#"><strong>الامتحان</strong><span>اضغط على الامتحان لفتحه · ١٢ اختر و٣ مقالي</span></a>
+    </div>
   </section>
 </main>
 
@@ -879,6 +890,7 @@ if (requestedLessonId) {
   if (requested) {
     state.unitId = requested.unit.id;
     state.lessonId = requested.lesson.id;
+    document.body.classList.add("lesson-locked");
   }
 }
 
@@ -1028,12 +1040,17 @@ function updateStats() {
 function renderCards() {
   const container = document.getElementById("cardsContainer");
   const q = state.search.trim().toLowerCase();
-  const activeUnits = getActiveUnits();
+  const selectedUnit = UNITS.find(unit => unit.lessons.some(lesson => lesson.id === state.lessonId));
+  const selectedLesson = selectedUnit?.lessons.find(lesson => lesson.id === state.lessonId);
+  const activeLessons = selectedLesson ? [{ unit: selectedUnit, lesson: selectedLesson }] : [];
+  const heading = document.getElementById("vocabHeading");
+  if (heading && selectedLesson) {
+    heading.textContent = `بطاقات الدرس ${selectedLesson.num}: ${selectedLesson.title} (${selectedLesson.cards.length} بطاقة)`;
+  }
   let html = "";
   let totalShown = 0;
 
-  activeUnits.forEach(unit => {
-    unit.lessons.forEach(lesson => {
+  activeLessons.forEach(({ unit, lesson }) => {
       const matched = lesson.cards.filter(c => {
         if (state.keyOnly && !c.key) return false;
         if (!q) return true;
@@ -1044,12 +1061,11 @@ function renderCards() {
       if (matched.length === 0) return;
       totalShown += matched.length;
 
-      const unitPrefix = state.unitId === "all" ? `و${unit.num} · ` : "";
       html += `
         <div class="lesson-group">
           <div class="lesson-group-head">
             <h3 class="lesson-group-title">
-              <span>${escapeHtml(unitPrefix)}الدرس ${lesson.num}: ${escapeHtml(lesson.title)}</span>
+              <span>${escapeHtml(unit.shortTitle)} · الدرس ${lesson.num}: ${escapeHtml(lesson.title)}</span>
               <span class="lesson-en-tag">${escapeHtml(lesson.enTag)}</span>
             </h3>
             <span style="font-size:0.8rem; color:var(--text-muted);">${matched.length} بطاقة</span>
@@ -1088,7 +1104,6 @@ function renderCards() {
           </div>
         </div>
       `;
-    });
   });
 
   if (totalShown === 0) {
@@ -1150,6 +1165,7 @@ function renderExplainTabs() {
       state.lessonId = btn.dataset.lesson;
       renderExplainTabs();
       renderExplainContent();
+      renderCards();
     });
   });
 }
@@ -1267,16 +1283,16 @@ function renderAll() {
   renderCards();
   renderExplainTabs();
   renderExplainContent();
-  renderAssessment();
+  updateAssessmentLinks();
 }
 
-document.getElementById("assessmentTabs").addEventListener("click", e => {
-  const btn = e.target.closest("button[data-assessment]");
-  if (!btn) return;
-  state.assessmentMode = btn.dataset.assessment;
-  document.querySelectorAll("#assessmentTabs button").forEach(b=>b.classList.toggle("active",b===btn));
-  renderAssessment();
-});
+function updateAssessmentLinks() {
+  const match = /^u(\d+)-l(\d+)$/.exec(state.lessonId || "");
+  document.querySelectorAll("#assessmentTabs a[data-assessment]").forEach(link => {
+    link.href = match ? `/programming/assess/${match[1]}/${match[2]}/${link.dataset.assessment}/` : "#";
+    link.setAttribute("aria-label", `${link.dataset.assessment === "homework" ? "افتح واجب" : "افتح امتحان"} الدرس الحالي`);
+  });
+}
 
 // Event Listeners
 const themeToggle = document.getElementById("themeToggle");

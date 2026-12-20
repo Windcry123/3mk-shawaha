@@ -133,6 +133,10 @@ def lesson_detail(request, lesson_id):
     if _subject_locked_for_user(lesson.unit.subject, request.user):
         messages.info(request, _locked_subject_message(lesson.unit.subject))
         return _locked_subject_destination(lesson.unit.subject)
+    if lesson.unit.subject.slug == 'programming':
+        if lesson.title == '15. 3D المنهج كله':
+            return redirect('programming_3d')
+        return redirect(f"/programming/3d/?lesson=u{lesson.unit.order}-l{lesson.order}")
     done=request.user.is_authenticated and LessonProgress.objects.filter(student=request.user,lesson=lesson).exists()
     resources={r.kind:r for r in lesson.resources.all()}
     assessments=lesson.exams.filter(is_published=True).prefetch_related('questions').order_by('-kind','id')
@@ -237,6 +241,20 @@ def delete_post(request, post_id):
 def report_post(request, post_id):
     post=get_object_or_404(Post,pk=post_id); Report.objects.get_or_create(post=post,reporter=request.user,defaults={'reason':request.POST.get('reason','')[:300]})
     messages.info(request,'وصل بلاغك لفريق الإشراف.'); return redirect('community')
+
+def programming_assessment(request, unit_order, lesson_order, kind):
+    if kind not in {'homework', 'exam'}:
+        raise Http404
+    subject = get_object_or_404(Subject, slug='programming')
+    if _subject_locked_for_user(subject, request.user):
+        messages.info(request, _locked_subject_message(subject))
+        return _locked_subject_destination(subject)
+    lesson = get_object_or_404(Lesson, unit__subject=subject, unit__order=unit_order, order=lesson_order)
+    exam = Exam.objects.filter(lesson=lesson, kind=kind, is_published=True).first()
+    if not exam:
+        messages.info(request, 'التقييم لسه بيتجهز للدرس ده.')
+        return redirect(f"/programming/3d/?lesson=u{unit_order}-l{lesson_order}")
+    return redirect('take_exam', exam_id=exam.id)
 
 @login_required
 def exams(request):
