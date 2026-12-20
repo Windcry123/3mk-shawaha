@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.views import redirect_to_login
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import FileResponse, Http404, HttpResponseForbidden
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -24,7 +24,7 @@ def _can_manage_support(user):
     return user.is_staff or TeamMembership.objects.filter(user=user,department=TeamMembership.Department.TECH_SUPPORT).exists()
 
 
-IN_DEVELOPMENT_SUBJECT_SLUGS = frozenset({'arabic', 'english', 'programming'})
+IN_DEVELOPMENT_SUBJECT_SLUGS = frozenset({'arabic', 'english'})
 
 def _subject_locked_for_user(subject, user):
     if not subject or user.is_staff:
@@ -37,7 +37,7 @@ def _subject_locked_for_user(subject, user):
 
 def _locked_subject_message(subject):
     if subject.price_egp > 0:
-        return 'افتح مادة التاريخ من المحفظة بعد شحن ١٥ جنيه.'
+        return f'افتح مادة {subject.name} من المحفظة مقابل {subject.price_egp:.0f} جنيه.'
     return 'المادة جاري العمل عليها، وهتكون متاحة قريبًا.'
 
 def _locked_subject_destination(subject):
@@ -74,15 +74,15 @@ def subject_detail(request, slug):
 @login_required
 def wallet(request):
     profile, _ = Profile.objects.get_or_create(user=request.user)
-    history = Subject.objects.filter(slug='history').first()
-    history_purchase = SubjectPurchase.objects.filter(user=request.user, subject=history).first() if history else None
+    paid_subjects = Subject.objects.filter(price_egp__gt=0).order_by('order', 'name')
+    purchases = set(SubjectPurchase.objects.filter(user=request.user, subject__in=paid_subjects).values_list('subject_id', flat=True))
     return render(request, 'portal/wallet.html', {
         'profile': profile,
         'topups': WalletTopUp.objects.filter(user=request.user)[:10],
         'form': WalletTopUpForm(),
         'recipient_number': settings.PAYMENT_RECIPIENT_NUMBER,
-        'history': history,
-        'history_purchase': history_purchase,
+        'paid_subjects': paid_subjects,
+        'purchased_subject_ids': purchases,
     })
 
 @login_required
@@ -91,11 +91,11 @@ def start_wallet_topup(request):
     form = WalletTopUpForm(request.POST)
     if not form.is_valid():
         profile, _ = Profile.objects.get_or_create(user=request.user)
-        history = Subject.objects.filter(slug='history').first()
+        paid_subjects = Subject.objects.filter(price_egp__gt=0).order_by('order', 'name')
         return render(request, 'portal/wallet.html', {
             'profile': profile, 'topups': WalletTopUp.objects.filter(user=request.user)[:10],
-            'form': form, 'recipient_number': settings.PAYMENT_RECIPIENT_NUMBER, 'history': history,
-            'history_purchase': SubjectPurchase.objects.filter(user=request.user, subject=history).first() if history else None,
+            'form': form, 'recipient_number': settings.PAYMENT_RECIPIENT_NUMBER, 'paid_subjects': paid_subjects,
+            'purchased_subject_ids': set(SubjectPurchase.objects.filter(user=request.user, subject__in=paid_subjects).values_list('subject_id', flat=True)),
         })
     WalletTopUp.objects.create(
         user=request.user,
@@ -137,6 +137,18 @@ def lesson_detail(request, lesson_id):
     resources={r.kind:r for r in lesson.resources.all()}
     assessments=lesson.exams.filter(is_published=True).prefetch_related('questions').order_by('-kind','id')
     return render(request,'portal/lesson.html',{'lesson':lesson,'subject':lesson.unit.subject,'resources':resources,'done':done,'assessments':assessments})
+
+def programming_3d(request):
+    subject = get_object_or_404(Subject, slug='programming')
+    if _subject_locked_for_user(subject, request.user):
+        messages.info(request, _locked_subject_message(subject))
+        return _locked_subject_destination(subject)
+    source = settings.BASE_DIR / 'portal' / 'private_assets' / 'programming_curriculum_3d.html'
+    if not source.is_file():
+        raise Http404('Interactive 3D lesson is unavailable.')
+    response = HttpResponse(source.read_text(encoding='utf-8'), content_type='text/html; charset=utf-8')
+    response['Cache-Control'] = 'private, no-store'
+    return response
 
 
 def _resource_access_redirect(request, resource):

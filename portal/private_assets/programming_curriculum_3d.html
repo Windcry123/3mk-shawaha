@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>البرمجة والذكاء الاصطناعي – الصف الثاني بكالوريا</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --bg-deep: #0b1120;
+    --surface: #1e293b;
+    --surface-hover: #243247;
+    --border: #2e3e54;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --teal: #14b8a6;
+    --teal-dark: #0f766e;
+    --cyan: #06b6d4;
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.12);
+    --amber-border: rgba(245, 158, 11, 0.45);
+    --teal-bg: rgba(20, 184, 166, 0.12);
+    --teal-border: rgba(20, 184, 166, 0.45);
+    --radius: 14px;
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: "Segoe UI", "Tahoma", "Arial", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top right, #112233 0%, var(--bg) 45%, var(--bg-deep) 100%);
+    color: var(--text);
+    line-height: 1.65;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+
+  /* Hero Banner */
+  .hero {
+    background: linear-gradient(135deg, #0d9488 0%, #0e7490 50%, #155e75 100%);
+    padding: 28px 20px 24px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.12), transparent 45%);
+    pointer-events: none;
+  }
+
+  .hero-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .hero-title {
+    font-size: clamp(1.35rem, 3vw, 2rem);
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+    margin-bottom: 6px;
+  }
+
+  .hero-sub {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.96rem;
+    max-width: 680px;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: rgba(15, 23, 42, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    backdrop-filter: blur(4px);
+  }
+
+  .stat-pill strong {
+    color: #fde68a;
+    font-weight: 800;
+  }
+
+  /* Container */
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 24px 18px 0;
+  }
+
+  /* Unit Tabs */
+  .unit-nav {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 22px;
+    scrollbar-width: thin;
+  }
+
+  .unit-btn {
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .unit-btn:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+    border-color: var(--teal);
+  }
+
+  .unit-btn.active {
+    background: linear-gradient(135deg, #0d9488, #0891b2);
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 4px 14px rgba(13, 148, 136, 0.38);
+  }
+
+  .unit-badge-count {
+    background: rgba(255,255,255,0.16);
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+  }
+
+  /* Section Titles */
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .section-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-title .accent-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 10px var(--teal);
+    display: inline-block;
+  }
+
+  .section-desc {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    margin-top: 2px;
+  }
+
+  .section-desc .star-gold {
+    color: var(--amber);
+    font-weight: 800;
+  }
+
+  /* Controls Bar (Search + Filters + Progress) */
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .search-wrap {
+    flex: 1 1 280px;
+    position: relative;
+  }
+
+  .search-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 42px 12px 14px;
+    color: var(--text);
+    font-size: 0.95rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .search-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .search-input:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+  }
+
+  .search-icon {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+    display: flex;
+  }
+
+  .filter-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .filter-btn:hover {
+    color: var(--text);
+    border-color: var(--teal);
+  }
+
+  .filter-btn.active {
+    background: var(--amber-bg);
+    color: #fcd34d;
+    border-color: var(--amber-border);
+  }
+
+  /* Lesson Header inside Flashcards */
+  .lesson-group {
+    margin-bottom: 28px;
+  }
+
+  .lesson-group-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .lesson-group-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .lesson-en-tag {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    background: rgba(148, 163, 184, 0.12);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+
+  /* Flip Card Grid */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  @media (max-width: 900px) {
+    .cards-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .cards-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .flip-card {
+    background: transparent;
+    height: 158px;
+    perspective: 1000px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .flip-card:focus-visible .flip-card-inner {
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.65);
+    border-radius: var(--radius);
+  }
+
+  .flip-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    text-align: center;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-style: preserve-3d;
+  }
+
+  .flip-card.flipped .flip-card-inner {
+    transform: rotateY(180deg);
+  }
+
+  .flip-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+  }
+
+  .flip-front {
+    background: linear-gradient(160deg, #1e293b 0%, #162032 100%);
+    border: 1px solid var(--border);
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .flip-card:hover .flip-front {
+    border-color: #38bdf8;
+  }
+
+  .flip-card.seen .flip-front {
+    border-color: rgba(20, 184, 166, 0.5);
+  }
+
+  .card-top-row {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+  }
+
+  .card-badge {
+    background: rgba(56, 189, 248, 0.14);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+
+  .card-star {
+    color: var(--amber);
+    font-size: 0.95rem;
+    line-height: 1;
+  }
+
+  .card-seen-dot {
+    color: #2dd4bf;
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+
+  .card-term {
+    font-size: 1.06rem;
+    font-weight: 800;
+    color: #f8fafc;
+    margin-top: 10px;
+    line-height: 1.38;
+  }
+
+  .card-sub {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+    direction: auto;
+  }
+
+  .card-hint {
+    position: absolute;
+    bottom: 8px;
+    font-size: 0.7rem;
+    color: #64748b;
+  }
+
+  .flip-back {
+    background: linear-gradient(145deg, #0f766e 0%, #0e7490 100%);
+    border: 1px solid #2dd4bf;
+    transform: rotateY(180deg);
+    color: #ffffff;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .back-title {
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: #fef3c7;
+    line-height: 1.35;
+  }
+
+  .back-desc {
+    font-size: 0.8rem;
+    color: #f0fdfa;
+    line-height: 1.48;
+    max-height: 76px;
+    overflow-y: auto;
+    padding: 0 2px;
+  }
+
+  /* Empty Search State */
+  .empty-state {
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+  }
+
+  /* Divider */
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 34px 0 28px;
+  }
+
+  /* Explanation Tabs Section */
+  .grammar-section {
+    background: rgba(15, 23, 42, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .lesson-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+  }
+
+  .lesson-tab {
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+
+  .lesson-tab:hover {
+    color: var(--text);
+    border-color: var(--teal);
+  }
+
+  .lesson-tab.active {
+    background: var(--teal);
+    color: #042f2e;
+    border-color: var(--teal);
+    font-weight: 800;
+  }
+
+  .explain-panel-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #5eead4;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .explain-block {
+    margin-bottom: 20px;
+  }
+
+  .explain-block:last-child {
+    margin-bottom: 0;
+  }
+
+  .explain-h {
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #f8fafc;
+    margin-bottom: 10px;
+    padding-right: 10px;
+    border-right: 3px solid var(--teal);
+  }
+
+  .callout {
+    border-radius: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--teal-border);
+    background: var(--teal-bg);
+    font-size: 0.93rem;
+  }
+
+  .callout.amber {
+    border-color: var(--amber-border);
+    background: var(--amber-bg);
+  }
+
+  .callout-title {
+    font-weight: 800;
+    margin-bottom: 6px;
+    color: #5eead4;
+  }
+
+  .callout.amber .callout-title {
+    color: #fcd34d;
+  }
+
+  .clean-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .clean-list li {
+    background: rgba(30, 41, 59, 0.72);
+    border: 1px solid rgba(46, 62, 84, 0.8);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.92rem;
+    position: relative;
+    padding-right: 28px;
+  }
+
+  .callout .clean-list li {
+    background: transparent;
+    border: none;
+    padding: 3px 20px 3px 0;
+  }
+
+  .clean-list li::before {
+    content: "•";
+    color: var(--teal);
+    font-weight: 900;
+    position: absolute;
+    right: 12px;
+    top: 9px;
+  }
+
+  .callout .clean-list li::before {
+    right: 4px;
+    top: 2px;
+  }
+
+  .callout.amber .clean-list li::before {
+    color: var(--amber);
+  }
+
+  /* Responsive Tables */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    background: var(--surface);
+  }
+
+  thead th {
+    background: #134e4a;
+    color: #f0fdfa;
+    font-weight: 800;
+    text-align: right;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(46, 62, 84, 0.75);
+    vertical-align: top;
+    color: #e2e8f0;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr:hover td {
+    background: rgba(56, 189, 248, 0.06);
+  }
+
+  tbody td:first-child {
+    font-weight: 700;
+    color: #f8fafc;
+  }
+
+  .progress-bar-wrap {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    height: 10px;
+    width: 100%;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--teal), var(--cyan));
+    transition: width 0.35s ease;
+    border-radius: 999px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    background: #0f766e;
+    color: #ffffff;
+    border: 1px solid #2dd4bf;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    opacity: 0;
+    transform: translateY(16px);
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 100;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  footer.page-foot {
+    text-align: center;
+    color: #64748b;
+    font-size: 0.82rem;
+    margin-top: 32px;
+    padding: 0 16px;
+  }
+
+  /* Comfort and visual learning enhancements */
+  .theme-toggle {
+    border: 1px solid rgba(255,255,255,.32); color: #fff;
+    background: rgba(15,23,42,.28); border-radius: 999px;
+    padding: 8px 13px; font: inherit; font-weight: 700; cursor: pointer;
+    transition: transform .2s, background .2s;
+  }
+  .theme-toggle:hover { transform: translateY(-2px); background: rgba(15,23,42,.45); }
+  .visual-map {
+    display: grid; grid-template-columns: 1.15fr 2fr; gap: 18px; align-items: center;
+    margin: 2px 0 24px; padding: 18px 20px; border: 1px solid var(--border);
+    border-radius: 18px; background: linear-gradient(120deg, rgba(20,184,166,.10), rgba(56,189,248,.06));
+    box-shadow: var(--shadow);
+  }
+  .visual-map-copy h2 { font-size: 1.12rem; margin-bottom: 4px; color: var(--text); }
+  .visual-map-copy p { color: var(--text-muted); font-size: .88rem; }
+  .visual-steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 9px; }
+  .visual-step {
+    min-height: 86px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px;
+    border: 1px solid var(--border); border-radius: 13px; background: var(--surface); color: var(--text-muted);
+    font: inherit; font-size: .77rem; font-weight: 700; cursor: pointer; text-align: center;
+    transition: transform .22s, border-color .22s, box-shadow .22s;
+  }
+  .visual-step:hover { transform: translateY(-4px) rotateX(4deg); border-color: var(--teal); box-shadow: 0 10px 20px rgba(20,184,166,.16); }
+  .visual-step.active { color: var(--text); border-color: var(--teal); background: var(--teal-bg); }
+  .visual-step svg { width: 27px; height: 27px; color: var(--teal); }
+  body[data-theme="light"] { --bg:#f3f7fa; --bg-deep:#e8f0f4; --surface:#fff; --surface-hover:#edf6f6; --border:#d6e2e8; --text:#1e293b; --text-muted:#64748b; --amber-bg:rgba(217,119,6,.10); --amber-border:rgba(217,119,6,.35); --teal-bg:rgba(13,148,136,.10); --teal-border:rgba(13,148,136,.3); --shadow:0 10px 28px rgba(15,23,42,.09); }
+  body[data-theme="light"] { background: radial-gradient(circle at top right,#e4f7f4 0%,var(--bg) 48%,var(--bg-deep) 100%); }
+  body[data-theme="light"] .flip-front { background:linear-gradient(160deg,#fff,#f2f8fa); }
+  body[data-theme="light"] .card-term, body[data-theme="light"] .explain-h, body[data-theme="light"] tbody td:first-child { color:#1e293b; }
+  body[data-theme="light"] tbody td { color:#334155; }
+  body[data-theme="light"] .grammar-section { background:rgba(255,255,255,.78); }
+  body[data-theme="light"] .clean-list li { background:#fff; border-color:#dbe5eb; }
+  body[data-theme="light"] .progress-bar-wrap { background:#e9eff3; }
+  @media (max-width:720px) { .visual-map { grid-template-columns:1fr; padding:16px; } .visual-steps { grid-template-columns:repeat(2,1fr); } }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; } }
+  .assessment-list { counter-reset:none; }
+  .assessment-list > li { padding:13px 16px; }
+  .assessment-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px; }
+  .assessment-options label { padding:8px 10px; border:1px solid var(--border); border-radius:9px; cursor:pointer; background:rgba(148,163,184,.06); }
+  .assessment-options label:hover { border-color:var(--teal); }
+  .essay-space { height:68px; border-bottom:1px dashed var(--border); margin-top:8px; }
+  .answer-key { margin-top:18px; padding:14px 16px; border:1px solid var(--amber-border); border-radius:12px; background:var(--amber-bg); }
+  .answer-key summary { cursor:pointer; font-weight:800; color:var(--text); }
+  .answer-key h3 { margin:14px 0 6px; color:var(--text); }
+  .answer-key li { margin:5px 24px 5px 0; color:var(--text); }
+  @media(max-width:560px) { .assessment-options { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <h1 class="hero-title" id="heroTitle">البرمجة والذكاء الاصطناعي – الصف الثاني بكالوريا</h1>
+      <p class="hero-sub" id="heroSub">بطاقات مفاهيم تفاعلية قابلة للقلب + شروحات وجداول كاملة لجميع الوحدات الأربع (14 درساً).</p>
+    </div>
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="تفعيل الوضع الفاتح">☀️ وضع مريح</button>
+    <div class="hero-stats">
+      <div class="stat-pill">الوحدات <strong id="statUnits">4</strong></div>
+      <div class="stat-pill">الدروس <strong id="statLessons">14</strong></div>
+      <div class="stat-pill">البطاقات <strong id="statCards">0</strong></div>
+      <div class="stat-pill">راجعت <strong id="statSeen">0</strong></div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Unit Switcher -->
+  <nav class="unit-nav" id="unitNav" aria-label="اختيار الوحدة"></nav>
+
+  <section class="visual-map" aria-label="خريطة تفاعلية للوحدات">
+    <div class="visual-map-copy"><h2>خريطة رحلتك في المنهج</h2><p id="visualMapText">اختار وحدة من الخريطة عشان تنتقل لمفاهيمها ودروسها.</p></div>
+    <div class="visual-steps" id="visualSteps"></div>
+  </section>
+
+  <!-- Flashcards Section -->
+  <section aria-labelledby="vocabHeading">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title" id="vocabHeading">
+          <span class="accent-dot"></span>
+          <span id="vocabHeadingText">المفاهيم والمصطلحات</span>
+        </h2>
+        <p class="section-desc">
+          اضغط على أي بطاقة لقلبها وعرض التعريف الكامل والتفاصيل · العلامة <span class="star-gold">★</span> تعني مفهوماً محورياً للامتحان.
+        </p>
+      </div>
+      <div style="min-width:170px; text-align:left;">
+        <span style="font-size:0.8rem; color:var(--text-muted);" id="progressText">تقدم المراجعة: 0%</span>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </span>
+        <input type="search" id="searchInput" class="search-input" placeholder="ابحث عن مصطلح، اختصار (مثل AI, TLS, 2FA, PDCA)، أو تعريف..." autocomplete="off">
+      </div>
+      <button type="button" class="filter-btn" id="btnKeyOnly">
+        <span style="color:var(--amber);">★</span> المحورية فقط
+      </button>
+      <button type="button" class="filter-btn" id="btnFlipAll">
+        قلب الكل
+      </button>
+      <button type="button" class="filter-btn" id="btnReset">
+        إعادة الضبط
+      </button>
+    </div>
+
+    <div id="cardsContainer"></div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Tabbed Explanations Section -->
+  <section class="grammar-section" aria-labelledby="explainHeading">
+    <div class="section-head" style="margin-bottom:12px;">
+      <div>
+        <h2 class="section-title" id="explainHeading">
+          <span class="accent-dot" style="background:#38bdf8; box-shadow:0 0 10px #38bdf8;"></span>
+          <span id="explainHeadingText">شرح الدروس والجداول</span>
+        </h2>
+        <p class="section-desc">تنقّل بين دروس الوحدة المختارة لمراجعة الجداول والمقارنات والتنبيهات.</p>
+      </div>
+    </div>
+
+    <div class="lesson-tabs" id="lessonTabs" role="tablist"></div>
+    <div id="explainContainer"></div>
+  </section>
+
+  <section class="grammar-section" id="assessmentSection" aria-labelledby="assessmentHeading" style="margin-top:24px">
+    <div class="section-head"><div><h2 class="section-title" id="assessmentHeading"><span class="accent-dot"></span>واجب وامتحان الدرس</h2><p class="section-desc">اختار درسًا من تبويبات الشرح؛ هتظهر أسئلته وإجاباته هنا.</p></div></div>
+    <div class="lesson-tabs" id="assessmentTabs" role="tablist" aria-label="اختيار نوع التدريب"><button type="button" class="lesson-tab active" data-assessment="homework">الواجب</button><button type="button" class="lesson-tab" data-assessment="exam">الامتحان</button></div>
+    <div id="assessmentContainer"></div>
+  </section>
+</main>
+
+<footer class="page-foot">
+  مبني بالكامل من ملفات شرح الوحدات الأربع (14 درساً) · يعمل مباشرة داخل المتصفح دون الحاجة للإنترنت.
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const UNITS = [{"id": "u1", "num": 1, "title": "الوحدة الأولى: تكنولوجيا المعلومات والمجتمع", "shortTitle": "الوحدة 1: تكنولوجيا المعلومات", "subtitle": "تطور التقنية، كيف يعمل الذكاء الاصطناعي، تطبيقاته اليومية والصناعية، وقضاياه الأخلاقية", "color": "#0d9488", "lessons": [{"id": "u1-l1", "num": 1, "title": "تطور تكنولوجيا المعلومات والتحول الاجتماعي", "enTag": "IT Evolution", "cards": [{"id": "c-u1l1-1", "term": "ENIAC (الأربعينيات – الستينيات)", "badge": "تاريخ", "key": false, "sub": "حواسيب الصمامات المفرغة", "backTitle": "الأغراض العسكرية والحسابات العلمية", "backDesc": "حواسيب إلكترونية ضخمة تعمل بالصمامات المفرغة مثل ENIAC."}, {"id": "c-u1l1-2", "term": "قانون مور (Moore's Law)", "badge": "مفهوم", "key": true, "sub": "تضاعف الترانزستورات", "backTitle": "تضاعف عدد الترانزستورات كل عامين تقريباً", "backDesc": "تزداد قدرة الحواسيب ويقل حجمها وتكلفتها. هو ملاحظة وتوقع صناعي وليس قانوناً فيزيائياً ثابتاً. تحدياته: الحدود الفيزيائية للصغر، الحرارة الناتجة، وارتفاع تكلفة التصنيع."}, {"id": "c-u1l1-3", "term": "العمل عن بعد (Remote Work)", "badge": "تحول", "key": false, "sub": "أحد التحولات الخمسة", "backTitle": "أداء المهام من المنزل أو أي موقع بعيد", "backDesc": "يتم باستخدام الإنترنت دون الحاجة للتواجد الفعلي في مقر العمل."}, {"id": "c-u1l1-4", "term": "التجارة الإلكترونية", "badge": "تحول", "key": false, "sub": "أحد التحولات الخمسة", "backTitle": "بيع السلع والخدمات وشراؤها عبر الإنترنت", "backDesc": "غيّرت أنماط التسوق التقليدية وفتحت أسواقاً عالمية."}, {"id": "c-u1l1-5", "term": "الدفع غير النقدي (Cashless Payment)", "badge": "تحول", "key": false, "sub": "أحد التحولات الخمسة", "backTitle": "دفع القيمة بوسائل إلكترونية بدلاً من النقد الورقي", "backDesc": "يوفر سرعة وأماناً وسهولة في تتبع المعاملات المالية."}, {"id": "c-u1l1-6", "term": "شبكات التواصل الاجتماعي (SNS)", "badge": "تحول", "key": false, "sub": "أحد التحولات الخمسة", "backTitle": "منصات تتيح التواصل ونشر المحتوى ومشاركته بسرعة", "backDesc": "ظهرت مع الهواتف الذكية في الألفية الجديدة وأحدثت ثورة في التواصل العالمي."}, {"id": "c-u1l1-7", "term": "الحوسبة الطرفية (القيادة الذاتية)", "badge": "تقنية", "key": true, "sub": "Edge Computing", "backTitle": "معالجة البيانات على الجهاز نفسه", "backDesc": "تعتمد عليها القيادة الذاتية فتزيد الأمان وسرعة اتخاذ القرار دون انتظار السحابة."}, {"id": "c-u1l1-8", "term": "الواقع المعزز (AR)", "badge": "تقنية", "key": true, "sub": "Augmented Reality", "backTitle": "يضيف معلومات رقمية فوق مشهد من العالم الحقيقي", "backDesc": "يبقى المستخدم في بيئته الواقعية مع طبقة معلومات رقمية مضافة."}, {"id": "c-u1l1-9", "term": "الواقع الافتراضي (VR)", "badge": "تقنية", "key": true, "sub": "Virtual Reality", "backTitle": "يضع المستخدم داخل بيئة افتراضية مولدة بالحاسوب", "backDesc": "يعزل المستخدم عن المشهد الحقيقي ويغمره في عالم رقمي بالكامل."}, {"id": "c-u1l1-10", "term": "الحوسبة الكمومية و الكيوبت", "badge": "تقنية", "key": true, "sub": "Quantum Computing", "backTitle": "مبدأ التراكب: مزيج من 0 و 1 في آن واحد", "backDesc": "تستخدم ميكانيكا الكم؛ ووحدتها الكيوبت بخلاف البت الكلاسيكي الذي يحمل حالة واحدة فقط (0 أو 1)."}], "sections": [{"heading": "أولاً: مراحل تطور تكنولوجيا المعلومات", "type": "table", "headers": ["الفترة", "أبرز ما ظهر", "الاستخدام الأساسي"], "rows": [["الأربعينيات – الستينيات", "حواسيب إلكترونية ضخمة تعمل بالصمامات المفرغة مثل ENIAC", "أغراض عسكرية وحسابات علمية"], ["السبعينيات – الثمانينيات", "الحواسيب الشخصية (PCs) والبريد الإلكتروني", "دخول الحاسوب المكاتب والبيوت وانتشار الوصول إلى المعلومات"], ["التسعينيات", "إتاحة الإنترنت للاستخدام التجاري وظهور الويب", "تواصل عالمي وتبادل المعلومات"], ["الألفية الجديدة", "الهواتف الذكية وشبكات التواصل الاجتماعي", "تواصل ونشر محتوى بسرعة"], ["العقد الثاني فصاعداً", "الحوسبة السحابية ثم الذكاء الاصطناعي", "تقديم الموارد كخدمة عبر الإنترنت وتحليل البيانات الضخمة"]]}, {"heading": "ثانياً: قانون مور", "type": "callout", "tone": "amber", "title": "يصف تضاعف عدد الترانزستورات في الدائرة المتكاملة تقريباً كل عامين", "bullets": ["النتيجة: تزداد قدرة الحواسيب ويقل حجمها وتكلفتها.", "هو ملاحظة وتوقع صناعي وليس قانوناً فيزيائياً ثابتاً.", "التحديات: وصول المكونات إلى حدود فيزيائية في الصغر، والحرارة الناتجة، وارتفاع تكلفة التصنيع."]}, {"heading": "ثالثاً: التحولات المجتمعية الخمسة", "type": "table", "headers": ["التحول", "المقصود به"], "rows": [["التعلم عبر الإنترنت", "تقديم الدروس والمواد التعليمية كلياً أو جزئياً عبر الشبكة"], ["العمل عن بعد (Remote Work)", "أداء المهام من المنزل أو أي موقع بعيد باستخدام الإنترنت"], ["التجارة الإلكترونية", "بيع السلع والخدمات وشراؤها عبر الإنترنت"], ["الدفع غير النقدي (Cashless Payment)", "دفع القيمة بوسائل إلكترونية بدلاً من النقد الورقي"], ["شبكات التواصل الاجتماعي (SNS)", "منصات تتيح التواصل ونشر المحتوى ومشاركته بسرعة"]]}, {"heading": "رابعاً: التقنيات الناشئة", "type": "bullets", "items": ["<strong>القيادة الذاتية:</strong> تعتمد على الحوسبة الطرفية (معالجة البيانات على الجهاز نفسه) فتزيد الأمان وسرعة اتخاذ القرار دون انتظار السحابة.", "<strong>الواقع المعزز (AR):</strong> يضيف معلومات رقمية فوق مشهد من العالم الحقيقي.", "<strong>الواقع الافتراضي (VR):</strong> يضع المستخدم داخل بيئة افتراضية مولدة بالحاسوب.", "<strong>الحوسبة الكمومية:</strong> تستخدم ميكانيكا الكم؛ ووحدتها الكيوبت يستخدم مبدأ التراكب فيكون مزيجاً من 0 و 1 في آن واحد، بخلاف البت الكلاسيكي الذي يحمل حالة واحدة (0 أو 1)."]}]}, {"id": "u1-l2", "num": 2, "title": "كيف يعمل الذكاء الاصطناعي", "enTag": "How AI Works", "cards": [{"id": "c-u1l2-1", "term": "الذكاء الاصطناعي (AI)", "badge": "مفهوم", "key": true, "sub": "Artificial Intelligence", "backTitle": "أنظمة حاسوبية تنفذ مهاماً كالتعلم والتنبؤ", "backDesc": "المجال الواسع الذي يضم أنظمة حاسوبية تنفذ مهاماً كالتعلم والتنبؤ والتعرف على الكلام والصور."}, {"id": "c-u1l2-2", "term": "التعلم الآلي (ML)", "badge": "فرع", "key": true, "sub": "Machine Learning", "backTitle": "تتعلم فيه النماذج أنماطاً من البيانات", "backDesc": "فرع من AI تتعلم فيه النماذج أنماطاً من البيانات بدل البرمجة الصريحة للقواعد. مثال: مرشح الرسائل المزعجة."}, {"id": "c-u1l2-3", "term": "التعلم العميق (DL)", "badge": "فرع", "key": true, "sub": "Deep Learning", "backTitle": "شبكات عصبية متعددة الطبقات", "backDesc": "أسلوب في ML يعتمد على شبكات عصبية متعددة الطبقات لتعلم أنماط معقدة. مثال: تحليل الصور والتعرف على الكلام."}, {"id": "c-u1l2-4", "term": "الذكاء الاصطناعي التوليدي (GenAI)", "badge": "تطبيق", "key": true, "sub": "Generative AI", "backTitle": "يستخدم التعلم العميق لإنشاء محتوى جديد", "backDesc": "مثال: ChatGPT، توليد الصور والصوت."}, {"id": "c-u1l2-5", "term": "بيانات التدريب", "badge": "مفهوم", "key": false, "sub": "Training Data", "backTitle": "الأمثلة التي يتعلم منها النظام أنماطه قبل الاستخدام", "backDesc": "كلما زادت جودة وتنوع بيانات التدريب تحسّن أداء نموذج التعلم الآلي."}, {"id": "c-u1l2-6", "term": "الأوزان (Weights)", "badge": "شبكة عصبية", "key": true, "sub": "Neural Network Weights", "backTitle": "تتغير أثناء التدريب وهي ما «يتعلمه» النظام", "backDesc": "إضافة إلى طبقات الشبكة العصبية: الإدخال، الطبقات المخفية، والإخراج."}, {"id": "c-u1l2-7", "term": "الهلوسة (Hallucination)", "badge": "حدود AI", "key": true, "sub": "AI Limitation", "backTitle": "إنتاج نص يبدو معقولاً ومنطقياً لكنه غير صحيح واقعياً", "backDesc": "لتفاديها في التقارير المدرسية: لا تعتمد على الناتج وحده، وتحقق من المصادر الموثوقة."}, {"id": "c-u1l2-8", "term": "الأنظمة ضيقة النطاق", "badge": "حدود AI", "key": false, "sub": "Narrow AI", "backTitle": "مصممة لمهمة محددة ولا تحاكي الوعي البشري الكامل", "backDesc": "هذا هو حال معظم أنظمة الذكاء الاصطناعي الحالية."}], "sections": [{"heading": "أولاً: الذكاء الاصطناعي وفروعه", "type": "table", "headers": ["المفهوم", "التعريف", "مثال"], "rows": [["التعلم الآلي (ML)", "فرع من AI تتعلم فيه النماذج أنماطاً من البيانات بدل البرمجة الصريحة للقواعد", "مرشح الرسائل المزعجة"], ["التعلم العميق (DL)", "أسلوب في ML يعتمد على شبكات عصبية متعددة الطبقات لتعلم أنماط معقدة", "تحليل الصور والتعرف على الكلام"], ["الذكاء الاصطناعي التوليدي (GenAI)", "يستخدم التعلم العميق لإنشاء محتوى جديد", "ChatGPT، توليد الصور والصوت"]]}, {"heading": "العلاقة بين الفروع", "type": "callout", "tone": "teal", "title": "AI ⊃ ML ⊃ DL ⊃ GenAI", "text": "التعلم العميق جزء من التعلم الآلي، والتعلم الآلي جزء من الذكاء الاصطناعي، والتوليدي أحد تطبيقات التعلم العميق."}, {"heading": "ثانياً: كيف يتعلم التعلم الآلي؟", "type": "table", "headers": ["البرمجة التقليدية", "التعلم الآلي"], "rows": [["المبرمج يكتب القواعد صراحة", "النموذج يستنتج القواعد من أمثلة البيانات"], ["لا تتحسن إلا بتعديل الكود", "تتحسن بالتدريب على بيانات أكثر"]]}, {"heading": "ثالثاً: الشبكة العصبية الاصطناعية", "type": "bullets", "items": ["<strong>طبقة الإدخال:</strong> تستقبل البيانات.", "<strong>الطبقات المخفية:</strong> بين الإدخال والإخراج، تعالج وتتعلم الأنماط.", "<strong>طبقة الإخراج:</strong> تعطي النتيجة.", "<strong>الأوزان:</strong> تتغير أثناء التدريب، وهي ما «يتعلمه» النظام."]}, {"heading": "رابعاً: الهلوسة وحدود الذكاء الاصطناعي", "type": "callout", "tone": "amber", "title": "نقاط مهمة للتحقق", "bullets": ["<strong>الهلوسة:</strong> إنتاج نص يبدو معقولاً ومنطقياً لكنه غير صحيح واقعياً.", "<strong>لتفاديها في التقارير المدرسية:</strong> لا تعتمد على الناتج وحده، وتحقق من المصادر الموثوقة.", "معظم الأنظمة الحالية <strong>ضيقة النطاق</strong>: مصممة لمهمة محددة أو مجموعة محدودة من المهام، ولا تحاكي الوعي البشري الكامل."]}]}, {"id": "u1-l3", "num": 3, "title": "الذكاء الاصطناعي في الحياة اليومية والصناعة", "enTag": "AI in Daily Life", "cards": [{"id": "c-u1l3-1", "term": "نظام التوصية", "badge": "خدمة يومية", "key": false, "sub": "يوتيوب، أمازون", "backTitle": "يتنبأ بتفضيلاتك من سلوكك السابق ويعرض توصيات", "backDesc": "مثل اقتراحات الفيديوهات على يوتيوب والمنتجات على أمازون."}, {"id": "c-u1l3-2", "term": "المساعد الصوتي", "badge": "خدمة يومية", "key": false, "sub": "Siri، مساعد جوجل", "backTitle": "يتعرف على الصوت ويفهم الأوامر وينفذها", "backDesc": "يساعد في المهام السريعة والتفاعل الصوتي اليومي."}, {"id": "c-u1l3-3", "term": "الترجمة الآلية", "badge": "خدمة يومية", "key": false, "sub": "خدمات اللغات", "backTitle": "يترجم النص تلقائياً بين اللغات", "backDesc": "تسهّل التواصل العالمي وفهم المحتوى متعدد اللغات."}, {"id": "c-u1l3-4", "term": "التعرف على الوجه", "badge": "خدمة يومية", "key": false, "sub": "الهواتف والصور", "backTitle": "يفتح الهاتف ويكشف الوجوه في الصور ويتعرف عليها", "backDesc": "مستخدم في المصادقة والأرشفة وتصنيف الصور."}, {"id": "c-u1l3-5", "term": "الصيانة التنبؤية", "badge": "صناعة", "key": true, "sub": "قطاع التصنيع", "backTitle": "توقع أعطال الآلات قبل وقوعها", "backDesc": "إلى جانب فحص جودة المنتج في المصانع."}, {"id": "c-u1l3-6", "term": "التشخيص بالصور", "badge": "صناعة", "key": true, "sub": "الرعاية الصحية", "backTitle": "الكشف عن الأمراض من الأشعة السينية والتصوير الطبي", "backDesc": "يلزم تأكيد طبيب بشري للتشخيص الطبي ولا يُترك القرار للنظام وحده."}], "sections": [{"heading": "أولاً: خدمات يومية", "type": "table", "headers": ["الخدمة", "وظيفتها"], "rows": [["نظام التوصية", "يتنبأ بتفضيلاتك من سلوكك السابق ويعرض توصيات (يوتيوب، أمازون)"], ["المساعد الصوتي", "يتعرف على الصوت ويفهم الأوامر وينفذها (Siri، مساعد جوجل)"], ["الترجمة الآلية", "يترجم النص تلقائياً بين اللغات"], ["التعرف على الوجه", "يفتح الهاتف ويكشف الوجوه في الصور ويتعرف عليها"]]}, {"heading": "ثانياً: قطاعات صناعية", "type": "table", "headers": ["القطاع", "الاستخدام"], "rows": [["الرعاية الصحية", "التشخيص بالصور: الكشف عن الأمراض من الأشعة السينية والتصوير الطبي"], ["الزراعة", "مراقبة المحاصيل والآفات والأمراض والتنبؤ بموعد الحصاد"], ["التصنيع", "فحص جودة المنتج والصيانة التنبؤية (توقع أعطال الآلات قبل وقوعها)"], ["الخدمات اللوجستية", "تحسين مسارات التوصيل"]]}, {"heading": "ثالثاً: أين يتفوق الذكاء الاصطناعي وأين نحذر؟", "type": "table", "headers": ["يبرع فيه", "يتطلب الحذر"], "rows": [["إيجاد الأنماط في بيانات ضخمة، والتعرف على الصور والأصوات والنصوص، وتوليد المحتوى بسرعة عالية", "الهلوسة، والصندوق الأسود (عدم وضوح كيف وصل النظام لقراره)، والتحيز والتمييز، والقرارات ذات البعد الأخلاقي والخصوصية"]]}, {"heading": "احتياطات الاستخدام والحكم البشري", "type": "callout", "tone": "teal", "title": "الحكم البشري لا يزال ضرورياً", "bullets": ["يلزم تأكيد طبيب بشري للتشخيص الطبي ولا يُترك القرار للنظام وحده.", "التحقق من صحة المخرجات ولا تُقبل دون مراجعة.", "حماية البيانات الشخصية وعدم إدخالها بلا داعٍ.", "إبقاء الإنسان مسؤولاً عن القرارات الحساسة."]}]}, {"id": "u1-l4", "num": 4, "title": "القضايا الأخلاقية المتعلقة بالذكاء الاصطناعي", "enTag": "AI Ethics", "cards": [{"id": "c-u1l4-1", "term": "التحيز الخوارزمي", "badge": "أخلاقيات", "key": true, "sub": "Algorithmic Bias", "backTitle": "نمط في المخرجات يؤدي لنتائج غير عادلة أو ضارة", "backDesc": "مثل نظام توظيف يفضل فئة بغير وجه حق. ليس من أسبابه: بطء معالجة الحاسوب."}, {"id": "c-u1l4-2", "term": "الصندوق الأسود (Black Box)", "badge": "أخلاقيات", "key": true, "sub": "مشكلة التفسير", "backTitle": "صعوبة معرفة كيف وصل النظام المعقد إلى قراره", "backDesc": "فيصعب تقييمه واكتشاف أخطائه."}, {"id": "c-u1l4-3", "term": "الذكاء القابل للتفسير (XAI)", "badge": "حل", "key": true, "sub": "Explainable AI", "backTitle": "الحل الأساسي لمشكلة الصندوق الأسود", "backDesc": "أساليب تساعد البشر على فهم العوامل التي أسهمت في وصول النظام إلى مخرج معين."}, {"id": "c-u1l4-4", "term": "المسؤولية vs المساءلة", "badge": "تمييز", "key": true, "sub": "Responsibility & Accountability", "backTitle": "المسؤولية: الأدوار | المساءلة: المحاسبة", "backDesc": "المسؤولية تحدد أدوار وواجبات كل طرف (المطور، الشركة، المستخدم)، والمساءلة تحدد الجهات التي يمكن محاسبتها."}, {"id": "c-u1l4-5", "term": "المبادئ الأربعة لأخلاقيات AI", "badge": "مبدأ", "key": true, "sub": "Ethics Framework", "backTitle": "العدالة، الشفافية، حماية الخصوصية، المساءلة", "backDesc": "عدم التمييز ظلماً، معلومات واضحة عن الحدود، صيانة البيانات، وإمكان المحاسبة."}], "sections": [{"heading": "أولاً: التحيز الخوارزمي", "type": "callout", "tone": "amber", "title": "نمط في مخرجات الذكاء الاصطناعي قد يؤدي إلى نتائج غير عادلة أو ضارة لأشخاص أو فئات", "bullets": ["<strong>أمثلة:</strong> نظام توظيف يفضل فئة بغير وجه حق، ونظام تعرف على الوجه تقل دقته مع فئات معينة.", "<strong>أسبابه:</strong> بيانات تدريب متحيزة أو تعكس نزعات تمييزية سابقة، بيانات غير كافية أو غير ممثلة، اختيار غير مناسب للمتغيرات (أو متغير بديل يمثل سمة محمية بشكل غير مباشر)، وطريقة تصميم النظام واستخدامه.", "<strong>تنبيه:</strong> ليس من الأسباب «بطء معالجة الحاسوب»."]}, {"heading": "ثانياً: الصندوق الأسود والذكاء القابل للتفسير", "type": "bullets", "items": ["<strong>الصندوق الأسود:</strong> صعوبة معرفة كيف وصل النظام المعقد إلى قراره، فيصعب تقييمه واكتشاف أخطائه.", "<strong>الذكاء الاصطناعي القابل للتفسير (XAI):</strong> أساليب تساعد البشر على فهم العوامل التي أسهمت في وصول النظام إلى مخرج معين، فهو الحل الأساسي لمشكلة الصندوق الأسود."]}, {"heading": "ثالثاً: الخصوصية", "type": "bullets", "items": ["التعرف على الأفراد وتتبعهم عبر تقنية التعرف على الوجه في الأماكن العامة.", "الجمع الجماعي للبيانات والسلوك عبر الإنترنت."]}, {"heading": "رابعاً: المسؤولية والمساءلة", "type": "table", "headers": ["المسؤولية", "المساءلة"], "rows": [["تحديد أدوار وواجبات كل طرف (المطور، الشركة المشغلة، المستخدم)", "تحديد الجهات التي يمكن محاسبتها عن قرارات النظام وآثاره وفق أدوارها"]]}, {"heading": "خامساً: المبادئ الأربعة لأخلاقيات الذكاء الاصطناعي", "type": "table", "headers": ["المبدأ", "المقصود"], "rows": [["العدالة", "عدم التمييز ظلماً ضد أي شخص أو مجموعة"], ["الشفافية", "إتاحة معلومات واضحة عن النظام وحدوده"], ["حماية الخصوصية", "صيانة البيانات الشخصية واستخدامها بمسؤولية"], ["المساءلة", "تحديد الجهات المسؤولة وإمكان محاسبتها"]]}]}]}, {"id": "u2", "num": 2, "title": "الوحدة الثانية: الأمن السيبراني", "shortTitle": "الوحدة 2: الأمن السيبراني", "subtitle": "تقنيات التشفير والمصادقة، تصميم أمان الشبكات، والاستجابة للحوادث وإدارة المخاطر", "color": "#0284c7", "lessons": [{"id": "u2-l1", "num": 1, "title": "تقنيات التشفير والمصادقة", "enTag": "Encryption & Auth", "cards": [{"id": "c-u2l1-1", "term": "HTTPS و بروتوكول TLS", "badge": "بروتوكول", "key": true, "sub": "تأمين الاتصال", "backTitle": "HTTP منقول عبر اتصال TLS مؤمّن", "backDesc": "يوفر سرية البيانات وسلامتها أثناء النقل عبر الإنترنت."}, {"id": "c-u2l1-2", "term": "مصافحة TLS (TLS Handshake)", "badge": "عملية", "key": true, "sub": "إنشاء الاتصال الآمن", "backTitle": "خطوات التحقق والاتفاق على مفاتيح الجلسة", "backDesc": "تتحقق من هوية الخادم ومطابقة اسم النطاق للشهادة الرقمية، ثم تتفق على أسرار مشتركة تُشتق منها مفاتيح الجلسة."}, {"id": "c-u2l1-3", "term": "التشفير بالمفتاح العام", "badge": "تشفير", "key": true, "sub": "Asymmetric Encryption", "backTitle": "زوج مفاتيح: مفتاح عام ومفتاح خاص", "backDesc": "يُستخدم أثناء مصافحة TLS لتأمين الاتفاق على المفاتيح."}, {"id": "c-u2l1-4", "term": "التشفير المتماثل", "badge": "تشفير", "key": true, "sub": "Symmetric Encryption", "backTitle": "مفتاح واحد مشترك للتشفير وفك التشفير", "backDesc": "يُستخدم لتشفير بيانات الجلسة بسرعة وكفاءة عالية بعد اكتمال المصافحة."}, {"id": "c-u2l1-5", "term": "الشهادة الرقمية", "badge": "تحقق", "key": false, "sub": "Digital Certificate", "backTitle": "التحقق من هوية الخادم ومطابقة اسم النطاق", "backDesc": "تساعد المتصفح على التأكد من أنه يتصل بالموقع الحقيقي."}, {"id": "c-u2l1-6", "term": "التوقيع الرقمي", "badge": "تحقق", "key": true, "sub": "Digital Signature", "backTitle": "يكتشف التلاعب وانتحال الشخصية ويدعم عدم التنصل", "backDesc": "يوفر دليلاً رقمياً على مصدر البيانات وسلامتها."}, {"id": "c-u2l1-7", "term": "المصادقة الثنائية (2FA)", "badge": "مصادقة", "key": true, "sub": "Two-Factor Auth", "backTitle": "عاملان مستقلان من فئتين مختلفتين", "backDesc": "مثل كلمة مرور (معرفة) + OTP (حيازة). كلمتا مرور أو بصمة+وجه ليست 2FA حقيقية لأنها من نفس الفئة!"}, {"id": "c-u2l1-8", "term": "المصادقة متعددة العوامل (MFA)", "badge": "مصادقة", "key": false, "sub": "Multi-Factor Auth", "backTitle": "عاملان أو أكثر من فئات مختلفة", "backDesc": "الفئات الثلاث: المعرفة، الحيازة، السمات الحيوية."}], "sections": [{"heading": "أولاً: HTTPS وبروتوكول TLS", "type": "callout", "tone": "teal", "title": "HTTPS هو HTTP منقول عبر اتصال TLS مؤمّن، فيوفر سرية البيانات وسلامتها أثناء النقل", "bullets": ["<strong>مصافحة TLS:</strong> خطوات إنشاء الاتصال الآمن بين المتصفح والخادم.", "التحقق من هوية الخادم ومن مطابقة اسم النطاق للشهادة الرقمية.", "الاتفاق على أسرار مشتركة تُشتق منها مفاتيح الجلسة."]}, {"heading": "ثانياً: أنواع التشفير", "type": "table", "headers": ["النوع", "طريقته", "دوره في HTTPS"], "rows": [["التشفير بالمفتاح العام", "زوج مفاتيح مرتبطين: مفتاح عام ومفتاح خاص", "يُستخدم أثناء المصافحة لتأمين الاتفاق على المفاتيح"], ["التشفير المتماثل", "مفتاح واحد مشترك للتشفير وفك التشفير", "تشفير بيانات الجلسة بسرعة وكفاءة عالية بعد اكتمال المصافحة"]]}, {"heading": "ثالثاً: الشهادة الرقمية والتوقيع الرقمي", "type": "bullets", "items": ["<strong>الشهادة الرقمية:</strong> تساعد المتصفح على التحقق من هوية الخادم ومطابقة اسم النطاق.", "<strong>التوقيع الرقمي:</strong> يكتشف التلاعب وانتحال الشخصية، ويوفر دليلاً يدعم عدم التنصل."]}, {"heading": "رابعاً: المصادقة وفئات العوامل", "type": "table", "headers": ["فئة العامل", "أمثلة"], "rows": [["المعرفة (شيء تعرفه)", "كلمة المرور، السؤال السري"], ["الحيازة (شيء تملكه)", "كلمة مرور لمرة واحدة OTP على الهاتف، بطاقة ذكية"], ["السمات الحيوية (شيء أنت عليه)", "بصمة الإصبع، التعرف على الوجه"]]}, {"heading": "خامساً: الفرق في 2FA ولماذا نجمع أكثر من تقنية؟", "type": "callout", "tone": "amber", "title": "انتبه لاختبار التمييز!", "bullets": ["<strong>المصادقة الثنائية (2FA):</strong> عاملان مستقلان من فئتين مختلفتين (مثل كلمة مرور + OTP).", "<strong>ليست مصادقة ثنائية حقيقية:</strong> كلمة مرور + كلمة مرور ثانية، أو بصمة + وجه (لأنها من الفئة نفسها).", "<strong>متجر إلكتروني:</strong> التشفير يمنع قراءة الاتصال، والشهادة تؤكد هوية المتجر، والمصادقة الثنائية تحمي الحساب — تعدد الطبقات يعني أن فشل طبقة لا يكشف الخدمة كلها."]}]}, {"id": "u2-l2", "num": 2, "title": "تصميم أمان الشبكات", "enTag": "Network Security", "cards": [{"id": "c-u2l2-1", "term": "الدفاع في العمق", "badge": "استراتيجية", "key": true, "sub": "Defense in Depth", "backTitle": "طبقات متعددة من الضوابط الأمنية", "backDesc": "إذا فشلت طبقة تقلل الطبقات الأخرى الخطر. تمتد من حدود الشبكة إلى الشبكة الداخلية ثم الأجهزة الطرفية."}, {"id": "c-u2l2-2", "term": "جدار الحماية (Firewall)", "badge": "أداة", "key": true, "sub": "حماية الحدود", "backTitle": "يراقب حركة المرور ويسمح بها أو يمنعها وفق قواعد", "backDesc": "مثل حماية قواعد البيانات من الوصول غير المصرح به."}, {"id": "c-u2l2-3", "term": "الشبكة الافتراضية الخاصة (VPN)", "badge": "أداة", "key": true, "sub": "Virtual Private Network", "backTitle": "شبكة منطقية خاصة عبر شبكة عامة كالإنترنت", "backDesc": "تشفر الاتصال وتحمي البيانات من التنصت على Wi-Fi العامة وتتيح الاتصال الآمن بشبكة المؤسسة عن بعد."}, {"id": "c-u2l2-4", "term": "المنطقة المعزولة (DMZ)", "badge": "أداة", "key": true, "sub": "Demilitarized Zone", "backTitle": "منطقة منفصلة للخوادم المعرضة للشبكة الخارجية", "backDesc": "إذا اخترق المهاجم خادم ويب عاماً بقي معزولاً عن الشبكة الداخلية."}, {"id": "c-u2l2-5", "term": "انعدام الثقة (Zero Trust)", "badge": "نهج حديث", "key": true, "sub": "لا تثق تلقائياً", "backTitle": "يتحقق من الهوية والسياق والصلاحيات في كل طلب", "backDesc": "لا يمنح الثقة تلقائياً لمستخدم أو جهاز لمجرد وجوده داخل الشبكة، لأن العمل عن بعد والسحابة أزالا الحدود التقليدية."}], "sections": [{"heading": "أولاً: الدفاع في العمق", "type": "bullets", "items": ["استخدام طبقات متعددة من الضوابط الأمنية بحيث تقلل الطبقات الأخرى الخطر إذا فشلت إحداها.", "أضمن من وسيلة حماية واحدة؛ لأن اختراق دفاع واحد لا يعني الوصول إلى كل شيء.", "تمتد الطبقات من حدود الشبكة (مثل جدار الحماية) إلى الشبكة الداخلية ثم الأجهزة الطرفية، ولكل طبقة إجراء أمني خاص بها."]}, {"heading": "ثانياً: أدوات حماية الشبكات", "type": "table", "headers": ["الأداة", "المقصود", "الدور"], "rows": [["جدار الحماية (Firewall)", "نظام يراقب حركة المرور", "يسمح بالحركة أو يمنعها وفق قواعد أمنية محددة، مثل حماية قواعد البيانات من الوصول غير المصرح"], ["الشبكة الافتراضية الخاصة (VPN)", "شبكة منطقية خاصة عبر شبكة عامة كالإنترنت", "تشفر الاتصال وتحمي البيانات من التنصت على شبكات Wi-Fi العامة، وتتيح الاتصال الآمن بشبكة المؤسسة من المنزل أو أثناء التنقل"], ["المنطقة المعزولة (DMZ)", "منطقة منفصلة للخوادم المعرضة للشبكة الخارجية", "إذا اخترق المهاجم خادم ويب عاماً بقي معزولاً عن الشبكة الداخلية"]]}, {"heading": "ثالثاً: نهج انعدام الثقة (Zero Trust)", "type": "table", "headers": ["الأمان التقليدي", "انعدام الثقة (Zero Trust)"], "rows": [["يثق بكل ما هو داخل حدود الشبكة", "لا يمنح الثقة تلقائياً لأي مستخدم أو جهاز لمجرد وجوده داخل الشبكة"], ["يعتمد على المحيط وحده", "يتحقق من الهوية والسياق والصلاحيات في كل طلب"]]}, {"heading": "لماذا لم يعد التصميم التقليدي كافياً؟", "type": "callout", "tone": "teal", "text": "التصاميم التقليدية وحدها لم تعد كافية اليوم لأن العمل عن بعد والخدمات السحابية أزالا حدود الشبكة الواضحة، وإذا دخل مهاجم الشبكة الداخلية انكشف كل شيء."}]}, {"id": "u2-l3", "num": 3, "title": "الاستجابة للحوادث وإدارة المخاطر", "enTag": "Incident Response", "cards": [{"id": "c-u2l3-1", "term": "تسرب المعلومات", "badge": "حادث أمني", "key": false, "sub": "السرية (Confidentiality)", "backTitle": "خروج معلومات شخصية أو سرية إلى الخارج", "backDesc": "مثال: تسريب بيانات العملاء."}, {"id": "c-u2l3-2", "term": "التلاعب بالبيانات", "badge": "حادث أمني", "key": false, "sub": "السلامة (Integrity)", "backTitle": "تعديل البيانات داخل نظام دون تصريح", "backDesc": "مثال: تغيير أرصدة أو سجلات."}, {"id": "c-u2l3-3", "term": "انقطاع الخدمة", "badge": "حادث أمني", "key": false, "sub": "التوافر (Availability)", "backTitle": "عدم توافر الخدمة بسبب هجمات على الخادم", "backDesc": "مثال: إغلاق موقع بهجوم يغرقه بالطلبات."}, {"id": "c-u2l3-4", "term": "الاحتواء قبل الاستئصال", "badge": "قاعدة", "key": true, "sub": "ترتيب المراحل الست", "backTitle": "عزل المشكلة أولاً لمنع انتشار الضرر", "backDesc": "لو أُزيل السبب قبل عزل المشكلة فقد ينتشر الضرر أو يعود المهاجم."}, {"id": "c-u2l3-5", "term": "درجة الخطر (Risk Score)", "badge": "معادلة", "key": true, "sub": "تقييم المخاطر", "backTitle": "درجة الخطر = التأثير × الاحتمالية", "backDesc": "التأثير: مقدار الضرر إذا وقعت المخاطرة. الاحتمالية: مدى احتمال وقوع الحدث. تُعالج المخاطر ذات الدرجة الأعلى أولاً."}], "sections": [{"heading": "أولاً: الحادث الأمني وأنواعه", "type": "table", "headers": ["النوع", "الوصف", "مثال"], "rows": [["تسرب المعلومات", "خروج معلومات شخصية أو سرية إلى الخارج", "تسريب بيانات العملاء"], ["التلاعب بالبيانات", "تعديل البيانات داخل نظام دون تصريح", "تغيير أرصدة أو سجلات"], ["انقطاع الخدمة", "عدم توافر الخدمة بسبب هجمات على الخادم", "إغلاق موقع بهجوم يغرقه بالطلبات"]]}, {"heading": "ثانياً: المراحل الست للاستجابة للحوادث", "type": "table", "headers": ["#", "المرحلة", "الغرض"], "rows": [["1", "التحضير", "إنشاء إجراءات وهياكل استجابة مسبقاً استعداداً للحوادث"], ["2", "الاكتشاف", "رصد الحادث وتأكيد وقوعه"], ["3", "الاحتواء", "منع انتشار الضرر"], ["4", "الاستئصال (إزالة التهديد)", "إزالة سبب الحادث من الأنظمة"], ["5", "الاستعادة", "إعادة الأنظمة والخدمات إلى تشغيل آمن وطبيعي، وقد تشمل الاستعادة من نسخة احتياطية سليمة"], ["6", "الدروس المستفادة والتحسين", "تحليل ما حدث وتوثيق الدروس لمنع تكراره"]]}, {"heading": "ملاحظة ترتيبية مهمة", "type": "callout", "tone": "amber", "bullets": ["<strong>الاحتواء قبل الاستئصال:</strong> لو أُزيل السبب قبل عزل المشكلة فقد ينتشر الضرر أو يعود المهاجم.", "المراحل تُنفذ بالترتيب، لكن قد يحدث تداخل أو عودة لمراحل سابقة أثناء الاستجابة الفعلية."]}, {"heading": "ثالثاً: تقييم المخاطر", "type": "callout", "tone": "teal", "title": "درجة الخطر = التأثير × الاحتمالية", "text": "التأثير هو مقدار الضرر إذا وقعت المخاطرة، والاحتمالية هي مدى احتمال وقوع الحدث. في المصفوفة المبسطة تعالج المؤسسة أولاً المخاطر ذات الدرجة الأعلى."}]}]}, {"id": "u3", "num": 3, "title": "الوحدة الثالثة: تطبيقات الويب", "shortTitle": "الوحدة 3: تطبيقات الويب", "subtitle": "البنية العامة ثلاثية الطبقات، طرق الاتصال والبروتوكولات، وأساسيات الواجهة الأمامية", "color": "#7c3aed", "lessons": [{"id": "u3-l1", "num": 1, "title": "البنية العامة لتطبيقات الويب", "enTag": "Web Architecture", "cards": [{"id": "c-u3l1-1", "term": "تطبيق الويب (Web App)", "badge": "مفهوم", "key": true, "sub": "يعمل عبر المتصفح", "backTitle": "برنامج يعمل عبر الإنترنت دون تثبيته على الجهاز", "backDesc": "مثل مواقع الخرائط والتجارة الإلكترونية. مشغل الفيديو أو الحاسبة على سطح المكتب ليسا تطبيقي ويب."}, {"id": "c-u3l1-2", "term": "الواجهة الأمامية (Frontend)", "badge": "طبقة 1", "key": true, "sub": "Presentation Layer", "backTitle": "عرض الشاشات واستقبال إدخال المستخدم وإجراءاته", "backDesc": "مثال: عرض صفحات المنتجات ومربع البحث."}, {"id": "c-u3l1-3", "term": "الواجهة الخلفية (Backend)", "badge": "طبقة 2", "key": true, "sub": "خادم المعالجة", "backTitle": "معالجة الطلبات والتحقق من الدخول والتعامل مع قاعدة البيانات", "backDesc": "مثال: التحقق من الدخول، تجميع المشاهدات، معالجة طلبات الدفع."}, {"id": "c-u3l1-4", "term": "قاعدة البيانات (Database)", "badge": "طبقة 3", "key": true, "sub": "Data Layer", "backTitle": "تخزين البيانات وإدارتها", "backDesc": "مثال: المنشورات، علاقات المتابعة، الرسائل، سجل الطلبات والمنتجات."}], "sections": [{"heading": "أولاً: تطبيق الويب", "type": "callout", "tone": "teal", "text": "برنامج يعمل عبر الإنترنت من خلال المتصفح دون تثبيته على الجهاز، مثل مواقع الخرائط والتجارة الإلكترونية ومشاركة الفيديو. (برنامج تشغيل الفيديو أو الحاسبة على سطح المكتب ليسا تطبيقي ويب)."}, {"heading": "ثانياً: الطبقات الثلاث", "type": "table", "headers": ["الطبقة", "دورها", "مثال"], "rows": [["الواجهة الأمامية", "عرض الشاشات واستقبال إدخال المستخدم وإجراءاته", "عرض صفحات المنتجات ومربع البحث"], ["الواجهة الخلفية (خادم المعالجة)", "معالجة الطلبات والتحقق من تسجيل الدخول والتعامل مع قاعدة البيانات", "التحقق من الدخول، تجميع عدد المشاهدات واختيار الفيديوهات الموصى بها، معالجة طلبات الدفع"], ["قاعدة البيانات", "تخزين البيانات وإدارتها", "المنشورات وعلاقات المتابعة والرسائل، سجل المشاهدات، سجل الطلبات والمنتجات"]]}, {"heading": "ثالثاً: تعاون الطبقات", "type": "bullets", "items": ["1. المستخدم يبحث عن منتج في الواجهة الأمامية.", "2. الواجهة الأمامية ترسل الطلب إلى الخلفية.", "3. الخلفية تعالج الطلب وتسأل قاعدة البيانات.", "4. النتيجة تعود إلى الأمامية لتعرضها للمستخدم."]}]}, {"id": "u3-l2", "num": 2, "title": "طرق اتصال تطبيقات الويب", "enTag": "Web Communication", "cards": [{"id": "c-u3l2-1", "term": "العميل والخادم (Client / Server)", "badge": "نموذج", "key": false, "sub": "طلب واستجابة", "backTitle": "العميل يطلب (المتصفح) والخادم يعالج ويرد", "backDesc": "أساس اتصال كل تطبيقات الويب عبر الإنترنت."}, {"id": "c-u3l2-2", "term": "GET vs POST", "badge": "طرق HTTP", "key": true, "sub": "Request Methods", "backTitle": "GET لطلب البيانات | POST لإرسال البيانات", "backDesc": "GET مثل فتح صفحة منتج. POST مثل تسجيل مستخدم جديد أو تسجيل الدخول."}, {"id": "c-u3l2-3", "term": "رمز الحالة 200", "badge": "HTTP Status", "key": true, "sub": "OK", "backTitle": "نجاح الطلب", "backDesc": "الخادم عالج الطلب وأعاد النتيجة بنجاح."}, {"id": "c-u3l2-4", "term": "رمز الحالة 404", "badge": "HTTP Status", "key": true, "sub": "Not Found", "backTitle": "المورد المطلوب غير موجود", "backDesc": "غالباً بسبب رابط خاطئ أو صفحة محذوفة."}, {"id": "c-u3l2-5", "term": "رمز الحالة 500", "badge": "HTTP Status", "key": true, "sub": "Server Error", "backTitle": "خطأ داخلي في الخادم", "backDesc": "حدثت مشكلة تقنية في جهة الخادم أثناء معالجة الطلب."}, {"id": "c-u3l2-6", "term": "JSON", "badge": "صيغة بيانات", "key": true, "sub": "Data Format", "backTitle": "صيغة نصية لتبادل البيانات المهيكلة", "backDesc": "تستخدم كائنات ومصفوفات وشائعة جداً بين التطبيقات."}, {"id": "c-u3l2-7", "term": "API (واجهة برمجة التطبيقات)", "badge": "تواصل", "key": true, "sub": "Application Programming Interface", "backTitle": "تسمح للتطبيقات بالتواصل وتبادل البيانات", "backDesc": "تربط تطبيقات مختلفة وتسرّع التطوير."}], "sections": [{"heading": "أولاً: نموذج العميل والخادم", "type": "bullets", "items": ["<strong>العميل (Client):</strong> البرنامج أو الجهاز الذي يرسل الطلبات، مثل المتصفح.", "<strong>الخادم (Server):</strong> يعالج الطلبات ويرد باستجابة.", "يقوم النموذج على طلب واستجابة: العميل يطلب والخادم يرد."]}, {"heading": "ثانياً: HTTP و HTTPS", "type": "callout", "tone": "teal", "text": "HTTPS أكثر أماناً من HTTP لأنه يستخدم تشفير TLS، فيمنع التجسس على البيانات. لذلك يجب استخدامه في صفحة تسجيل الدخول."}, {"heading": "ثالثاً: طريقتا الطلب (GET و POST)", "type": "table", "headers": ["GET", "POST"], "rows": [["طلب مورد أو بيانات من الخادم", "إرسال بيانات إلى الخادم، مثل بيانات النموذج وتسجيل الدخول"], ["مثال: فتح صفحة منتج", "مثال: تسجيل مستخدم جديد"]]}, {"heading": "رابعاً: رموز الحالة", "type": "table", "headers": ["الرمز", "المعنى"], "rows": [["200", "نجاح الطلب"], ["404", "المورد المطلوب غير موجود"], ["500", "خطأ داخلي في الخادم"]]}, {"heading": "خامساً: JSON و API", "type": "bullets", "items": ["<strong>JSON:</strong> صيغة نصية لتبادل البيانات المهيكلة باستخدام كائنات ومصفوفات، شائعة بين التطبيقات.", "<strong>API (واجهة برمجة التطبيقات):</strong> واجهة تسمح للتطبيقات بالتواصل وتبادل البيانات، فتربط تطبيقات مختلفة وتسرع التطوير."]}]}, {"id": "u3-l3", "num": 3, "title": "أساسيات تقنية الواجهة الأمامية", "enTag": "Frontend Basics", "cards": [{"id": "c-u3l3-1", "term": "HTML", "badge": "تقنية", "key": true, "sub": "بناء الصفحة", "backTitle": "الهيكل الأساسي للصفحة", "backDesc": "عناوين، فقرات، وعناصر."}, {"id": "c-u3l3-2", "term": "CSS", "badge": "تقنية", "key": true, "sub": "بناء الصفحة", "backTitle": "المظهر والتنسيق", "backDesc": "ألوان، خطوط، وتخطيط."}, {"id": "c-u3l3-3", "term": "JavaScript", "badge": "تقنية", "key": true, "sub": "بناء الصفحة", "backTitle": "السلوك والتفاعل مع المستخدم", "backDesc": "تضيف الحركة والديناميكية والاستجابة للأحداث."}, {"id": "c-u3l3-4", "term": "HTML الدلالي (Semantic)", "badge": "مفهوم", "key": true, "sub": "<header> <nav> <main> <footer>", "backTitle": "عناصر تصف معنى الجزء الذي تحتويه", "backDesc": "تحسن الفهم وإمكانية الوصول ومحركات البحث."}, {"id": "c-u3l3-5", "term": "التصميم المتجاوب والأولوية للجوال", "badge": "تصميم", "key": false, "sub": "Responsive / Mobile-First", "backTitle": "ضبط التخطيط تلقائياً وفق أحجام الشاشات", "backDesc": "الأولوية للجوال: التصميم أولاً للشاشات الصغيرة ثم التوسع للأكبر."}, {"id": "c-u3l3-6", "term": "React و Next.js", "badge": "أطر عمل", "key": true, "sub": "Libraries & Frameworks", "backTitle": "React مكتبة واجهات | Next.js إطار عمل", "backDesc": "Next.js مبني على React ويوفر التوجيه وطرق عرض الصفحات. الإطار يختصر الوقت ويوحد طريقة العمل."}], "sections": [{"heading": "أولاً: ثلاثية بناء الصفحة", "type": "table", "headers": ["التقنية", "دورها"], "rows": [["HTML", "الهيكل الأساسي للصفحة (عناوين، فقرات، عناصر)"], ["CSS", "المظهر والتنسيق (ألوان، خطوط، تخطيط)"], ["JavaScript", "السلوك والتفاعل مع المستخدم"]]}, {"heading": "ثانياً: HTML الدلالي", "type": "table", "headers": ["العنصر", "وظيفته"], "rows": [["<header>", "رأس الصفحة"], ["<nav>", "التنقل بين أجزاء الموقع"], ["<main>", "المحتوى الرئيسي"], ["<footer>", "التذييل في أسفل الصفحة"]]}, {"heading": "ثالثاً: التصميم المتجاوب", "type": "bullets", "items": ["ضبط التخطيط تلقائياً وفق أحجام الشاشات المختلفة، فتتحسن تجربة المستخدم.", "<strong>الأولوية للجوال:</strong> التصميم أولاً للشاشات الصغيرة ثم التوسع للأكبر، لأن كثيراً من المستخدمين يتصفحون بالهاتف."]}, {"heading": "رابعاً: المكتبات وأطر العمل", "type": "bullets", "items": ["<strong>React:</strong> مكتبة JavaScript لبناء واجهات المستخدم.", "<strong>Next.js:</strong> إطار عمل مبني على React يوفر التوجيه وطرق عرض الصفحات.", "<strong>فائدة الإطار:</strong> يوفر بنية وأدوات جاهزة، فيختصر الوقت ويوحد طريقة العمل."]}]}]}, {"id": "u4", "num": 4, "title": "الوحدة الرابعة: تصميم الويب والوسائط", "shortTitle": "الوحدة 4: تصميم الويب والوسائط", "subtitle": "أنواع الوسائط، تجربة المستخدم ومبادئ CRAP، طرق التقييم، والتحسين التكراري للمواقع", "color": "#d97706", "lessons": [{"id": "u4-l1", "num": 1, "title": "أنواع الوسائط وخصائصها", "enTag": "Media Types", "cards": [{"id": "c-u4l1-1", "term": "وسائط أحادية الاتجاه", "badge": "تصنيف", "key": true, "sub": "One-way Media", "backTitle": "التلفزيون، الراديو، الصحيفة المطبوعة", "backDesc": "تنقل الرسالة من المرسل إلى الجمهور دون تفاعل مباشر فوري."}, {"id": "c-u4l1-2", "term": "وسائط ثنائية الاتجاه", "badge": "تصنيف", "key": true, "sub": "Two-way Media", "backTitle": "الموقع الإلكتروني ووسائل التواصل الاجتماعي", "backDesc": "تتيح استجابة المستخدمين ومشاركتهم عبر النماذج والتعليقات."}, {"id": "c-u4l1-3", "term": "قيود المواقع الإلكترونية", "badge": "معلومة", "key": false, "sub": "Limitations", "backTitle": "تحتاج جهازاً وإنترنت ولا تغني عن كل الوسائط", "backDesc": "لا توجد وسيلة واحدة مثالية لكل الجماهير والأغراض."}], "sections": [{"heading": "أولاً: مقارنة أنواع الوسائط", "type": "table", "headers": ["الوسيط", "ما ينقله", "طبيعة الاتصال", "أبرز خصائصه"], "rows": [["التلفزيون", "صوت وصورة", "أحادي الاتجاه", "وصول واسع وسريع"], ["الراديو", "صوت فقط", "أحادي الاتجاه", "يمكن الاستماع إليه أثناء التنقل"], ["الصحيفة المطبوعة", "نص وصور مطبوعة", "أحادي الاتجاه", "موجودة مادياً ويمكن قراءتها دون إنترنت"], ["الموقع الإلكتروني", "نص وصور وفيديو ووسائط متعددة", "ثنائي الاتجاه", "معلومات كثيرة منظمة في صفحات، ويُحدّث في أي وقت"], ["وسائل التواصل الاجتماعي", "محتوى متعدد", "ثنائي الاتجاه", "نشر سريع وتمكين المستخدمين من النشر والمشاركة والتفاعل"]]}, {"heading": "ثانياً: كيف نختار الوسيلة؟", "type": "callout", "tone": "teal", "bullets": ["لا توجد وسيلة واحدة هي الأفضل لكل شيء؛ يعتمد الاختيار على <strong>الغرض</strong> و<strong>الجمهور المستهدف</strong> و<strong>الموارد المتاحة</strong>.", "الانتشار الواسع السريع ← وسائل التواصل أو التلفزيون.", "تفاصيل كثيرة منظمة ← الموقع الإلكتروني.", "قيود المواقع الإلكترونية: تحتاج إلى جهاز واتصال بالإنترنت للوصول، ولا تغني عن الوسائط الأخرى لكل الجماهير."]}]}, {"id": "u4-l2", "num": 2, "title": "تصميم المعلومات وتجربة المستخدم", "enTag": "UX & CRAP", "cards": [{"id": "c-u4l2-1", "term": "التصميم المتمحور حول المستخدم (UCD)", "badge": "منهجية", "key": true, "sub": "User-Centered Design", "backTitle": "فهم المستخدمين واحتياجاتهم أساس لقرارات التصميم", "backDesc": "بدلاً من الاعتماد على ذوق المصمم الشخصي."}, {"id": "c-u4l2-2", "term": "شخصية المستخدم (Persona)", "badge": "أداة تخطيط", "key": true, "sub": "تخطيط UX", "backTitle": "تمثيل لنمط من المستخدمين مبني على بحث أو بيانات", "backDesc": "تساعد الفريق على مناقشة احتياجات المستخدمين دون افتراضات شخصية."}, {"id": "c-u4l2-3", "term": "المخطط الهيكلي (Wireframe)", "badge": "أداة تخطيط", "key": true, "sub": "تخطيط UX", "backTitle": "رسم مبدئي لتوزيع المعلومات ومواضعها", "backDesc": "للاتفاق على التخطيط قبل الألوان والخطوط."}, {"id": "c-u4l2-4", "term": "قابلية الاستخدام (Usability)", "badge": "مفهوم", "key": true, "sub": "سهولة الاستخدام", "backTitle": "مدى سهولة وفاعلية إنجاز المستخدم للمهمة داخل الموقع", "backDesc": "تعكس كفاءة تجربة المستخدم."}, {"id": "c-u4l2-5", "term": "إمكانية الوصول (Accessibility)", "badge": "مفهوم", "key": true, "sub": "شمولية التصميم", "backTitle": "تصميم الموقع ليستخدمه الأشخاص ذوو الإعاقة أيضاً", "backDesc": "مهمة لضمان وصول الجميع للمحتوى."}, {"id": "c-u4l2-6", "term": "مبادئ CRAP", "badge": "تصميم بصري", "key": true, "sub": "4 مبادئ أساسية", "backTitle": "التباين، التكرار، المحاذاة، التقارب", "backDesc": "Contrast, Repetition, Alignment, Proximity."}], "sections": [{"heading": "أولاً: أدوات التخطيط (UCD)", "type": "table", "headers": ["الأداة", "المقصود", "فائدتها"], "rows": [["شخصية المستخدم (Persona)", "تمثيل لنمط من المستخدمين مبني على بحث أو بيانات عن أهدافهم واحتياجاتهم وسلوكهم", "تساعد الفريق على مناقشة احتياجات المستخدمين دون افتراضات شخصية"], ["المخطط الهيكلي (Wireframe)", "رسم مبدئي لتوزيع المعلومات ومواضعها", "يتفق الأطراف على التخطيط قبل الألوان والخطوط، فلا تتحول النقاشات إلى تفضيلات شخصية"]]}, {"heading": "ثانياً: قابلية الاستخدام وإمكانية الوصول", "type": "bullets", "items": ["<strong>قابلية الاستخدام (Usability):</strong> مدى سهولة وفاعلية إنجاز المستخدم للمهمة داخل الموقع.", "<strong>إمكانية الوصول (Accessibility):</strong> تصميم الموقع بحيث يستخدمه الأشخاص ذوو الإعاقة أيضاً."]}, {"heading": "ثالثاً: مبادئ CRAP", "type": "table", "headers": ["المبدأ", "المقصود", "مثال"], "rows": [["التباين (Contrast)", "إبراز العناصر المهمة بالاختلاف، دون الاعتماد على اللون وحده", "عناوين وأزرار بارزة"], ["التكرار (Repetition)", "توحيد اللون والحجم والخط عبر الصفحات", "عناوين متسقة وأيقونات متماثلة"], ["المحاذاة (Alignment)", "وضع العناصر على خط أساس مشترك (في العربية من اليمين لليسار)", "نص محاذٍ لليمين"], ["التقارب (Proximity)", "تجميع المعلومات المرتبطة قريبة من بعضها", "صورة المنتج بجوار سعره"]]}]}, {"id": "u4-l3", "num": 3, "title": "طرق تقييم المواقع", "enTag": "Website Evaluation", "cards": [{"id": "c-u4l3-1", "term": "التقييم النوعي vs الكمي", "badge": "مقارنة", "key": true, "sub": "Qualitative vs Quantitative", "backTitle": "النوعي: فهم الأسباب | الكمي: القياس بالأرقام", "backDesc": "النوعي (مقابلات، قابلية استخدام، تقييم إرشادي). الكمي (تحليلات الويب، اختبار A/B)."}, {"id": "c-u4l3-2", "term": "التقييم الإرشادي", "badge": "تقييم نوعي", "key": false, "sub": "Heuristic Evaluation", "backTitle": "خبراء يراجعون الواجهة وفق قواعد إرشادية عملية", "backDesc": "مثل وضوح حالة النظام وتقليل احتمال الأخطاء."}, {"id": "c-u4l3-3", "term": "مشاهدات الصفحة (PV)", "badge": "مؤشر كمي", "key": true, "sub": "Page Views", "backTitle": "العدد الإجمالي لمرات مشاهدة الصفحة", "backDesc": "يقيس حجم الوصول والزيارات للصفحة."}, {"id": "c-u4l3-4", "term": "معدل الارتداد (Bounce Rate)", "badge": "مؤشر كمي", "key": true, "sub": "مقياس مغادرة", "backTitle": "نسبة الجلسات التي غادر فيها المستخدم بعد صفحة واحدة", "backDesc": "ارتفاعه قد يشير لعدم ملاءمة المحتوى أو ضعف التجربة."}, {"id": "c-u4l3-5", "term": "معدل التحويل (CVR)", "badge": "مؤشر كمي", "key": true, "sub": "Conversion Rate", "backTitle": "نسبة من أتموا إجراءً مستهدفاً (تسجيل أو شراء)", "backDesc": "ارتفاع PV مع انخفاض CVR يعني أن الكثير يصلون ولا يكملون الإجراء."}], "sections": [{"heading": "أولاً: التقييم النوعي والكمي", "type": "table", "headers": ["المعيار", "التقييم النوعي", "التقييم الكمي"], "rows": [["التركيز", "فهم تجربة المستخدم وأسباب سلوكه", "القياس بالأرقام والمقاييس المحددة"], ["أدواته", "اختبار قابلية الاستخدام، المقابلات المباشرة، التقييم الإرشادي", "تحليلات الويب، اختبار A/B"]]}, {"heading": "ثانياً: أدوات التقييم النوعي", "type": "bullets", "items": ["<strong>اختبار قابلية الاستخدام:</strong> مراقبة مستخدمين فعليين أثناء استخدام الموقع بالملاحظة والمقابلات لتحديد النقاط الصعبة.", "<strong>المقابلات:</strong> الاستماع إلى آراء المستخدمين لفهم احتياجاتهم واستيائهم.", "<strong>التقييم الإرشادي:</strong> يقوم به خبراء يراجعون الواجهة وفق قواعد إرشادية عملية، مثل وضوح حالة النظام وتقليل احتمال الأخطاء."]}, {"heading": "ثالثاً: أدوات التقييم الكمي", "type": "table", "headers": ["المؤشر", "معناه"], "rows": [["مشاهدات الصفحة (PV)", "العدد الإجمالي لمرات مشاهدة الصفحة"], ["معدل الارتداد (Bounce Rate)", "نسبة الجلسات أو المستخدمين الذين غادروا بعد مشاهدة صفحة واحدة"], ["معدل التحويل (CVR)", "نسبة المستخدمين أو الجلسات التي أتمت إجراءً مستهدفاً مثل التسجيل أو الشراء"], ["اختبار A/B", "مقارنة نسختين لمعرفة أيهما أفضل وفق مقياس محدد"]]}, {"heading": "تفسير مهم للمؤشرات", "type": "callout", "tone": "amber", "text": "ارتفاع PV مع انخفاض CVR يعني أن مستخدمين كثيرين يصلون للصفحة لكنهم لا يكملون الإجراء المستهدف، فيحتاج الأمر إلى تقييم نوعي لمعرفة السبب."}]}, {"id": "u4-l4", "num": 4, "title": "عملية التحسين التكراري للمواقع", "enTag": "Iterative Improvement", "cards": [{"id": "c-u4l4-1", "term": "دورة PDCA", "badge": "منهجية", "key": true, "sub": "Plan · Do · Check · Act", "backTitle": "4 خطوات متكررة لتحسين مستمر منظم", "backDesc": "خطط (هدف ومقياس وخط أساس)، نفذ (طبق التغيير)، تحقق (قارن النتائج)، تصرف (اعتمد أو عدّل)."}, {"id": "c-u4l4-2", "term": "التفكير التصميمي", "badge": "منهجية", "key": true, "sub": "Design Thinking", "backTitle": "5 مراحل مرنة لفهم المشكلة وتوليد الحلول", "backDesc": "التعاطف، التعريف، توليد الأفكار (Ideate)، النموذج الأولي (Prototype)، الاختبار. يتحرك ذهاباً وإياباً."}, {"id": "c-u4l4-3", "term": "النموذج الأولي (Prototype)", "badge": "مرحلة", "key": false, "sub": "التفكير التصميمي", "backTitle": "مسودة سريعة قابلة للاختبار تُبنى من الأفكار المولدة", "backDesc": "يتبع مرحلة توليد الأفكار (Ideate) ويسبق الاختبار."}, {"id": "c-u4l4-4", "term": "اختبار A/B", "badge": "تجربة", "key": true, "sub": "مقارنة نسختين", "backTitle": "يقارن نسختين A و B بتوزيع عشوائي للزيارات", "backDesc": "لعزل أثر عنصر واحد يجب أن يكون الفرق محدداً. شروط النجاح: تحديد المقياس، خطة التحليل، وعينة كافية."}], "sections": [{"heading": "أولاً: دورة PDCA (مثال: رفع إكمال النموذج من 40% إلى 50%)", "type": "table", "headers": ["الخطوة", "المقصود", "مثال عملي"], "rows": [["خطط (Plan)", "تحديد الهدف والمقياس وخط الأساس", "هدف 50% وقياس الوضع الحالي 40%"], ["نفذ (Do)", "تطبيق التغيير المخطط", "تقليل حقول النموذج"], ["تحقق (Check)", "قياس النتائج ومقارنتها بخط الأساس", "قياس نسبة الإكمال بعد التغيير"], ["تصرف (Act)", "اعتماد التغيير أو توسيعه إن حقق الهدف، وإلا تعديله", "اعتماد النموذج الأقصر على باقي الصفحات"]]}, {"heading": "ثانياً: التفكير التصميمي (Design Thinking)", "type": "bullets", "items": ["طريقة مرنة لفهم المشكلة من منظور المستخدم وتوليد الحلول عبر 5 مراحل: <strong>التعاطف</strong>، <strong>التعريف</strong>، <strong>توليد الأفكار (Ideate)</strong>، <strong>النموذج الأولي (Prototype)</strong>، <strong>الاختبار</strong>.", "<strong>توليد الأفكار:</strong> طرح حلول متعددة للمشكلة المعرّفة.", "<strong>النموذج الأولي:</strong> مسودة سريعة قابلة للاختبار تُبنى من الأفكار المولدة.", "التحسين فيه ذهاباً وإياباً (بين التعاطف والتعريف والاختبار) لا اتجاه واحد صارم."]}, {"heading": "ثالثاً: اختبار A/B وشروط نجاحه", "type": "callout", "tone": "amber", "bullets": ["تجربة تقارن نسختين A و B وفق مقياس محدد مسبقاً، وتوزع الزيارات بينهما عشوائياً.", "لعزل أثر عنصر واحد (مثل لون زر الشراء) يجب أن يكون الفرق بين النسختين واضحاً ومحدداً؛ تغيير عناصر كثيرة معاً يقيس أثر الحزمة لا العنصر المنفرد.", "<strong>شروط النجاح:</strong> تحديد المقياس، وخطة التحليل، وعينة كافية."]}, {"heading": "رابعاً: الفرق بين الطرق الثلاث", "type": "table", "headers": ["المقارنة", "PDCA", "التفكير التصميمي", "A/B"], "rows": [["الغرض", "تحسين مستمر منظم", "فهم المشكلة وتوليد حلول", "معرفة أي نسخة أفضل"], ["الطريقة", "4 خطوات متكررة", "5 مراحل مرنة", "نسختان وبيانات"]]}]}]}];
+
+const state = {
+  unitId: "u1",
+  lessonId: "u1-l1",
+  search: "",
+  keyOnly: false,
+  allFlipped: false,
+  flippedIds: new Set(),
+  seenIds: new Set()
+};const requestedLessonId = new URLSearchParams(window.location.search).get("lesson");
+if (requestedLessonId) {
+  const requested = UNITS.flatMap(unit => unit.lessons.map(lesson => ({ unit, lesson })))
+    .find(item => item.lesson.id === requestedLessonId);
+  if (requested) {
+    state.unitId = requested.unit.id;
+    state.lessonId = requested.lesson.id;
+  }
+}
+
+const STORAGE_KEY = "bac_ai_seen_cards_v1";
+
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    JSON.parse(saved).forEach(id => state.seenIds.add(id));
+  }
+} catch (e) {}
+
+function saveSeen() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(state.seenIds)));
+  } catch (e) {}
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function getAllCards() {
+  const list = [];
+  UNITS.forEach(u => u.lessons.forEach(l => l.cards.forEach(c => list.push(c))));
+  return list;
+}
+
+function getActiveUnits() {
+  if (state.unitId === "all") return UNITS;
+  const found = UNITS.find(u => u.id === state.unitId);
+  return found ? [found] : [UNITS[0]];
+}
+
+function getCurrentUnitForExplain() {
+  if (state.unitId === "all") {
+    return UNITS.find(u => u.lessons.some(l => l.id === state.lessonId)) || UNITS[0];
+  }
+  return UNITS.find(u => u.id === state.unitId) || UNITS[0];
+}
+
+function renderUnitNav() {
+  const nav = document.getElementById("unitNav");
+  const totalCardsAll = getAllCards().length;
+  let html = UNITS.map(u => {
+    const count = u.lessons.reduce((s, l) => s + l.cards.length, 0);
+    const active = state.unitId === u.id ? "active" : "";
+    return `<button type="button" class="unit-btn ${active}" data-unit="${u.id}">
+      <span>${escapeHtml(u.shortTitle)}</span>
+      <span class="unit-badge-count">${count}</span>
+    </button>`;
+  }).join("");
+
+  const allActive = state.unitId === "all" ? "active" : "";
+  html += `<button type="button" class="unit-btn ${allActive}" data-unit="all">
+    <span>كل الوحدات</span>
+    <span class="unit-badge-count">${totalCardsAll}</span>
+  </button>`;
+
+  nav.innerHTML = html;
+  nav.querySelectorAll(".unit-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.unitId = btn.dataset.unit;
+      if (state.unitId !== "all") {
+        const u = UNITS.find(x => x.id === state.unitId);
+        if (u && u.lessons.length) state.lessonId = u.lessons[0].id;
+      }
+      state.allFlipped = false;
+      state.flippedIds.clear();
+      document.getElementById("btnFlipAll").textContent = "قلب الكل";
+      renderAll();
+    });
+  });
+}
+
+function renderVisualMap() {
+  const host = document.getElementById("visualSteps");
+  const icons = [
+    '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="5" width="22" height="22" rx="5"/><path d="M11 11h10v10H11zM2 11h3m-3 5h3m-3 5h3m22-10h3m-3 5h3m-3 5h3M11 2v3m5-3v3m5-3v3m-10 22v3m5-3v3m5-3v3"/></svg>',
+    '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 27c-6 0-10-4-10-10 0-6 4-11 10-11s10 5 10 11c0 2-1 4-3 5v5h-7z"/><path d="M12 14h.1m8 0h.1M12 20c2 2 6 2 8 0M3 10l3 2m23-2-3 2M16 2v4"/></svg>',
+    '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="24" height="22" rx="3"/><path d="M4 11h24M9 8h.1m4 0h.1M10 16h5v6h-5zm9 0h4m-4 4h4"/></svg>',
+    '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3 28 9.5v13L16 29 4 22.5v-13L16 3z"/><path d="m4 9.5 12 7 12-7M16 16.5V29m-6-22 12 7"/></svg>'
+  ];
+  host.innerHTML = UNITS.map((u, i) => `<button type="button" class="visual-step ${state.unitId === u.id ? "active" : ""}" data-map-unit="${u.id}" aria-label="افتح ${escapeHtml(u.title)}">${icons[i % icons.length]}<span>${escapeHtml(u.shortTitle)}</span></button>`).join("");
+  host.querySelectorAll("[data-map-unit]").forEach(btn => btn.addEventListener("click", () => {
+    state.unitId = btn.dataset.mapUnit;
+    const u = UNITS.find(x => x.id === state.unitId);
+    state.lessonId = u.lessons[0].id;
+    renderAll();
+    document.getElementById("vocabHeading").scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+  const active = UNITS.find(u => u.id === state.unitId);
+  document.getElementById("visualMapText").textContent = active ? `${active.shortTitle} · ${active.lessons.length} دروس · ${active.subtitle}` : "اختار وحدة من الخريطة عشان تنتقل لمفاهيمها ودروسها.";
+}
+
+function updateStats() {
+  const allCards = getAllCards();
+  const totalAll = allCards.length;
+  const seenCount = state.seenIds.size;
+
+  const activeUnits = getActiveUnits();
+  const activeCardCount = activeUnits.reduce(
+    (s, u) => s + u.lessons.reduce((ls, l) => ls + l.cards.length, 0),
+    0
+  );
+
+  document.getElementById("statUnits").textContent = UNITS.length;
+  document.getElementById("statLessons").textContent = UNITS.reduce((s, u) => s + u.lessons.length, 0);
+  document.getElementById("statCards").textContent = totalAll;
+  document.getElementById("statSeen").textContent = seenCount;
+
+  const pct = totalAll > 0 ? Math.round((seenCount / totalAll) * 100) : 0;
+  document.getElementById("progressText").textContent = `تقدم المراجعة الكلي: ${pct}% (${seenCount}/${totalAll})`;
+  document.getElementById("progressBar").style.width = `${pct}%`;
+
+  const heroTitle = document.getElementById("heroTitle");
+  const heroSub = document.getElementById("heroSub");
+  const vocabTitle = document.getElementById("vocabHeadingText");
+  const explainTitle = document.getElementById("explainHeadingText");
+
+  if (state.unitId === "all") {
+    heroTitle.textContent = "البرمجة والذكاء الاصطناعي – الصف الثاني بكالوريا";
+    heroSub.textContent = "بطاقات مفاهيم تفاعلية قابلة للقلب + شروحات وجداول كاملة لجميع الوحدات الأربع (14 درساً).";
+    vocabTitle.textContent = `جميع المفاهيم والمصطلحات (${activeCardCount} بطاقة)`;
+    explainTitle.textContent = "شرح الدروس والجداول — كل الوحدات";
+  } else {
+    const u = activeUnits[0];
+    heroTitle.textContent = u.title;
+    heroSub.textContent = u.subtitle;
+    vocabTitle.textContent = `مفاهيم ومصطلحات الوحدة (${activeCardCount} بطاقة)`;
+    explainTitle.textContent = `شرح الدروس والجداول — ${u.shortTitle}`;
+  }
+}
+
+function renderCards() {
+  const container = document.getElementById("cardsContainer");
+  const q = state.search.trim().toLowerCase();
+  const activeUnits = getActiveUnits();
+  let html = "";
+  let totalShown = 0;
+
+  activeUnits.forEach(unit => {
+    unit.lessons.forEach(lesson => {
+      const matched = lesson.cards.filter(c => {
+        if (state.keyOnly && !c.key) return false;
+        if (!q) return true;
+        const hay = `${c.term} ${c.sub} ${c.badge} ${c.backTitle} ${c.backDesc}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (matched.length === 0) return;
+      totalShown += matched.length;
+
+      const unitPrefix = state.unitId === "all" ? `و${unit.num} · ` : "";
+      html += `
+        <div class="lesson-group">
+          <div class="lesson-group-head">
+            <h3 class="lesson-group-title">
+              <span>${escapeHtml(unitPrefix)}الدرس ${lesson.num}: ${escapeHtml(lesson.title)}</span>
+              <span class="lesson-en-tag">${escapeHtml(lesson.enTag)}</span>
+            </h3>
+            <span style="font-size:0.8rem; color:var(--text-muted);">${matched.length} بطاقة</span>
+          </div>
+          <div class="cards-grid">
+            ${matched.map(c => {
+              const isFlipped = state.flippedIds.has(c.id);
+              const isSeen = state.seenIds.has(c.id);
+              return `
+                <div class="flip-card ${isFlipped ? "flipped" : ""} ${isSeen ? "seen" : ""}"
+                     role="button"
+                     tabindex="0"
+                     aria-label="${escapeHtml(c.term)} - اضغط لقلب البطاقة"
+                     data-card-id="${c.id}">
+                  <div class="flip-card-inner">
+                    <div class="flip-face flip-front">
+                      <div class="card-top-row">
+                        <span class="card-badge">${escapeHtml(c.badge)}</span>
+                        <span style="display:flex;align-items:center;gap:6px;">
+                          ${isSeen ? '<span class="card-seen-dot" title="تمت مراجعتها">✓</span>' : ""}
+                          ${c.key ? '<span class="card-star" title="مفهوم محوري">★</span>' : ""}
+                        </span>
+                      </div>
+                      <div class="card-term">${escapeHtml(c.term)}</div>
+                      <div class="card-sub">${escapeHtml(c.sub)}</div>
+                      <div class="card-hint">اضغط لعرض التعريف ↺</div>
+                    </div>
+                    <div class="flip-face flip-back">
+                      <div class="back-title">${escapeHtml(c.backTitle)}</div>
+                      <div class="back-desc">${escapeHtml(c.backDesc)}</div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    });
+  });
+
+  if (totalShown === 0) {
+    html = `<div class="empty-state">
+      لا توجد بطاقات مطابقة للبحث الحالي. جرّب مسح نص البحث أو إلغاء فلتر «المحورية فقط».
+    </div>`;
+  }
+
+  container.innerHTML = html;
+  container.querySelectorAll(".flip-card").forEach(el => {
+    const toggle = () => {
+      const id = el.dataset.cardId;
+      if (state.flippedIds.has(id)) {
+        state.flippedIds.delete(id);
+        el.classList.remove("flipped");
+      } else {
+        state.flippedIds.add(id);
+        el.classList.add("flipped");
+        if (!state.seenIds.has(id)) {
+          state.seenIds.add(id);
+          saveSeen();
+          el.classList.add("seen");
+          updateStats();
+          const row = el.querySelector(".card-top-row span:last-child");
+          if (row && !row.querySelector(".card-seen-dot")) {
+            row.insertAdjacentHTML("afterbegin", '<span class="card-seen-dot" title="تمت مراجعتها">✓</span>');
+          }
+        }
+      }
+    };
+    el.addEventListener("click", toggle);
+    el.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggle();
+      }
+    });
+  });
+}
+
+function renderExplainTabs() {
+  const tabsEl = document.getElementById("lessonTabs");
+  const list = state.unitId === "all"
+    ? UNITS.flatMap(u => u.lessons.map(l => ({ u, l })))
+    : getCurrentUnitForExplain().lessons.map(l => ({ u: getCurrentUnitForExplain(), l }));
+
+  if (!list.some(item => item.l.id === state.lessonId) && list.length > 0) {
+    state.lessonId = list[0].l.id;
+  }
+
+  tabsEl.innerHTML = list.map(({ u, l }) => {
+    const active = l.id === state.lessonId ? "active" : "";
+    const label = state.unitId === "all" ? `و${u.num} · درس ${l.num}` : `الدرس ${l.num}`;
+    return `<button type="button" role="tab" aria-selected="${active ? "true" : "false"}" class="lesson-tab ${active}" data-lesson="${l.id}">${escapeHtml(label)}</button>`;
+  }).join("");
+
+  tabsEl.querySelectorAll(".lesson-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.lessonId = btn.dataset.lesson;
+      renderExplainTabs();
+      renderExplainContent();
+    });
+  });
+}
+
+function renderExplainContent() {
+  const container = document.getElementById("explainContainer");
+  let foundLesson = null;
+  let foundUnit = null;
+  for (const u of UNITS) {
+    const l = u.lessons.find(x => x.id === state.lessonId);
+    if (l) {
+      foundLesson = l;
+      foundUnit = u;
+      break;
+    }
+  }
+  if (!foundLesson) {
+    container.innerHTML = "";
+    return;
+  }
+
+  let html = `
+    <div class="explain-panel-title">
+      <span>${escapeHtml(foundUnit.shortTitle)} — الدرس ${foundLesson.num}: ${escapeHtml(foundLesson.title)}</span>
+      <span class="lesson-en-tag">${escapeHtml(foundLesson.enTag)}</span>
+    </div>
+  `;
+
+  foundLesson.sections.forEach(sec => {
+    html += `<div class="explain-block">`;
+    if (sec.heading) {
+      html += `<h3 class="explain-h">${escapeHtml(sec.heading)}</h3>`;
+    }
+
+    if (sec.type === "table") {
+      html += `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>${sec.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr>
+            </thead>
+            <tbody>
+              ${sec.rows.map(r => `<tr>${r.map(cell => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (sec.type === "callout") {
+      const cls = sec.tone === "amber" ? "callout amber" : "callout";
+      html += `<div class="${cls}">`;
+      if (sec.title) html += `<div class="callout-title">${escapeHtml(sec.title)}</div>`;
+      if (sec.text) html += `<p>${escapeHtml(sec.text)}</p>`;
+      if (sec.bullets) {
+        html += `<ul class="clean-list">${sec.bullets.map(b => `<li>${b}</li>`).join("")}</ul>`;
+      }
+      html += `</div>`;
+    } else if (sec.type === "bullets") {
+      html += `<ul class="clean-list">${sec.items.map(i => `<li>${i}</li>`).join("")}</ul>`;
+    }
+
+    html += `</div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function makeAssessment(lesson, mode) {
+  const cards = lesson.cards;
+  const mcqCount = mode === "homework" ? 25 : 12;
+  const essayCount = mode === "homework" ? 5 : 3;
+  const mcq = Array.from({length:mcqCount}, (_,i) => {
+    const c = cards[i % cards.length];
+    const correct = c.backTitle;
+    const distractors = cards.filter(x => x.id !== c.id).map(x => x.backTitle);
+    const choices = [correct];
+    let k = 0;
+    while (choices.length < 4) { const d = distractors[(i * 3 + k) % distractors.length]; if (d && !choices.includes(d)) choices.push(d); k++; if (k > distractors.length * 2) break; }
+    const answerIndex = (i * 7 + 1) % choices.length;
+    const answer = choices.splice(0,1)[0]; choices.splice(answerIndex,0,answer);
+    return {q:`ما الوصف الأدق لمفهوم «${c.term}»؟`, choices, answer};
+  });
+  const essays = Array.from({length:essayCount}, (_,i) => {
+    const sec = lesson.sections[i % lesson.sections.length];
+    const card = cards[(i * 2) % cards.length];
+    const prompts = [
+      `اشرح ${card.term}، واذكر أهميته أو استخدامه كما ورد في الدرس.`,
+      `قارن بين ${card.term} ومفهوم آخر مرتبط به في الدرس، موضحًا أوجه الاختلاف.`,
+      `اكتب ملخصًا منظمًا عن «${sec.heading.replace(/^[^:]*:\s*/,"")}»، مع توضيح أهم النقاط.`,
+      `اذكر مثالًا يوضح ${card.term} واشرح كيف يعمل أو ما أثره.`
+    ];
+    return {q:prompts[i % prompts.length], answer:`الإجابة الاسترشادية: ${card.backDesc} وتُقبل الإجابة الصحيحة التي تشرح الفكرة وتذكر النقاط الأساسية المرتبطة بها.`};
+  });
+  return {mcq, essays};
+}
+
+function renderAssessment() {
+  const host = document.getElementById("assessmentContainer");
+  const unit = UNITS.find(u => u.lessons.some(l => l.id === state.lessonId));
+  const lesson = unit?.lessons.find(l => l.id === state.lessonId);
+  if (!lesson) { host.innerHTML = ""; return; }
+  const mode = state.assessmentMode || "homework";
+  const data = makeAssessment(lesson, mode);
+  const title = mode === "homework" ? "الواجب · ٢٥ اختر + ٥ مقالي" : "الامتحان · ١٢ اختر + ٣ مقالي";
+  let html = `<h3 class="explain-panel-title">${title}: ${escapeHtml(lesson.title)}</h3><ol class="clean-list assessment-list">`;
+  data.mcq.forEach((q,i) => html += `<li><strong>${i+1}. ${escapeHtml(q.q)}</strong><div class="assessment-options">${q.choices.map((c,j)=>`<label><input type="radio" name="${mode}-${i}" value="${j}"> ${String.fromCharCode(65+j)}. ${escapeHtml(c)}</label>`).join("")}</div></li>`);
+  data.essays.forEach((q,i)=>html += `<li><strong>${data.mcq.length+i+1}. (مقالي) ${escapeHtml(q.q)}</strong><div class="essay-space"></div></li>`);
+  html += `</ol><details class="answer-key"><summary>عرض الإجابات — قسم منفصل</summary><h3>إجابات الاختيار</h3><ol>${data.mcq.map(q=>`<li>${escapeHtml(q.answer)}</li>`).join("")}</ol><h3>إجابات المقال (استرشادية)</h3><ol>${data.essays.map(q=>`<li>${escapeHtml(q.answer)}</li>`).join("")}</ol></details>`;
+  host.innerHTML = html;
+}
+
+function renderAll() {
+  renderUnitNav();
+  renderVisualMap();
+  updateStats();
+  renderCards();
+  renderExplainTabs();
+  renderExplainContent();
+  renderAssessment();
+}
+
+document.getElementById("assessmentTabs").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-assessment]");
+  if (!btn) return;
+  state.assessmentMode = btn.dataset.assessment;
+  document.querySelectorAll("#assessmentTabs button").forEach(b=>b.classList.toggle("active",b===btn));
+  renderAssessment();
+});
+
+// Event Listeners
+const themeToggle = document.getElementById("themeToggle");
+function setTheme(theme) {
+  document.body.dataset.theme = theme;
+  const light = theme === "light";
+  themeToggle.textContent = light ? "🌙 الوضع الداكن" : "☀️ وضع مريح";
+  themeToggle.setAttribute("aria-label", light ? "تفعيل الوضع الداكن" : "تفعيل الوضع الفاتح");
+  try { localStorage.setItem("bac_ai_theme_v1", theme); } catch (e) {}
+}
+try { setTheme(localStorage.getItem("bac_ai_theme_v1") || "dark"); } catch (e) { setTheme("dark"); }
+themeToggle.addEventListener("click", () => setTheme(document.body.dataset.theme === "light" ? "dark" : "light"));
+
+document.getElementById("searchInput").addEventListener("input", e => {
+  state.search = e.target.value;
+  renderCards();
+});
+
+document.getElementById("btnKeyOnly").addEventListener("click", () => {
+  state.keyOnly = !state.keyOnly;
+  document.getElementById("btnKeyOnly").classList.toggle("active", state.keyOnly);
+  renderCards();
+});
+
+document.getElementById("btnFlipAll").addEventListener("click", () => {
+  const activeUnits = getActiveUnits();
+  state.allFlipped = !state.allFlipped;
+  const btn = document.getElementById("btnFlipAll");
+  if (state.allFlipped) {
+    activeUnits.forEach(u => u.lessons.forEach(l => l.cards.forEach(c => {
+      state.flippedIds.add(c.id);
+      state.seenIds.add(c.id);
+    })));
+    saveSeen();
+    btn.textContent = "إرجاع الكل";
+    showToast("تم قلب جميع البطاقات المعروضة");
+  } else {
+    state.flippedIds.clear();
+    btn.textContent = "قلب الكل";
+  }
+  updateStats();
+  renderCards();
+});
+
+document.getElementById("btnReset").addEventListener("click", () => {
+  state.search = "";
+  state.keyOnly = false;
+  state.allFlipped = false;
+  state.flippedIds.clear();
+  state.seenIds.clear();
+  saveSeen();
+  document.getElementById("searchInput").value = "";
+  document.getElementById("btnKeyOnly").classList.remove("active");
+  document.getElementById("btnFlipAll").textContent = "قلب الكل";
+  renderAll();
+  showToast("تمت إعادة ضبط البحث والتقدم");
+});
+
+renderAll();
+</script>
+</body>
+</html>
