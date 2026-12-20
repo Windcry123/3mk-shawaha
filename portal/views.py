@@ -92,15 +92,18 @@ def signup(request):
 
 def subject_detail(request, slug):
     subject=get_object_or_404(Subject,slug=slug)
-    if _subject_locked_for_user(subject, request.user):
+    has_access=not _subject_locked_for_user(subject, request.user)
+    preview_only=bool(not has_access and subject.price_egp>0 and subject.slug not in IN_DEVELOPMENT_SUBJECT_SLUGS)
+    if not has_access and not preview_only:
         messages.info(request, _locked_subject_message(subject))
         return _locked_subject_destination(subject)
     completed_ids=set(LessonProgress.objects.filter(student=request.user,lesson__unit__subject=subject).values_list('lesson_id',flat=True)) if request.user.is_authenticated else set()
-    locked_ids=set()
+    locked_ids={lesson.id for lesson in _ordered_subject_lessons(subject)} if preview_only else set()
     lessons=_ordered_subject_lessons(subject)
-    for lesson in lessons[1:]:
-        if _lesson_gate_message(request,lesson): locked_ids.add(lesson.id)
-    return render(request,'portal/subject.html',{'subject':subject,'units':subject.units.prefetch_related('lessons__resources'),'resources':subject.resources.order_by('-created_at'),'exams':subject.exams.filter(is_published=True),'completed_ids':completed_ids,'locked_ids':locked_ids})
+    if not preview_only:
+        for lesson in lessons[1:]:
+            if _lesson_gate_message(request,lesson): locked_ids.add(lesson.id)
+    return render(request,'portal/subject.html',{'subject':subject,'units':subject.units.prefetch_related('lessons__resources'),'resources':subject.resources.order_by('-created_at'),'exams':subject.exams.filter(is_published=True),'completed_ids':completed_ids,'locked_ids':locked_ids,'preview_only':preview_only})
 
 @login_required
 def wallet(request):

@@ -1,5 +1,5 @@
 from django.core.management.base import BaseCommand
-from portal.models import Subject, Unit, Lesson, Resource, Exam, Question, Announcement
+from portal.models import Subject, Unit, Lesson, Resource, Exam, Question
 
 class Command(BaseCommand):
     help = 'Adds clearly labeled sample records for local development.'
@@ -16,5 +16,4 @@ class Command(BaseCommand):
             lesson,_=Lesson.objects.get_or_create(unit=unit,title='درس تجريبي: طريقة استخدام المنصة',defaults={'summary':'محتوى تجريبي للتوضيح فقط، وليس مادة رسمية أو معتمدة.','order':1})
             exam,_=Exam.objects.get_or_create(subject=subject,title='اختبار تجريبي — تعرّف على المنصة',defaults={'duration_minutes':5,'is_published':True})
             if not exam.questions.exists(): Question.objects.create(exam=exam,prompt='هل هذا المحتوى التجريبي كتاب رسمي معتمد؟',option_a='نعم، محتوى رسمي',option_b='لا، محتوى تجريبي للتوضيح فقط',correct='b',explanation='كل بيانات هذا الأمر تجريبية، ويجب إدخال المحتوى الرسمي من مصادر موثوقة قبل النشر.')
-        Announcement.objects.get_or_create(title='تنبيه حول مصادر المنهج',defaults={'body':'ملفات التاريخ مضافة من الملفات التي قدمها مدير المنصة، ولم يتم التحقق من اعتمادها الرسمي.','is_active':True})
         self.stdout.write(self.style.SUCCESS('تمت إضافة بيانات تجريبية واضحة التمييز.'))
