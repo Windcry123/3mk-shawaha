@@ -24,36 +24,6 @@ def _can_manage_support(user):
     return user.is_staff or TeamMembership.objects.filter(user=user,department=TeamMembership.Department.TECH_SUPPORT).exists()
 
 
-def _lesson_gate_message(request, lesson):
-    """Return a student-facing reason when a lesson or assessment is locked."""
-    if request.user.is_authenticated and request.user.is_staff:
-        return ''
-    lessons=_ordered_subject_lessons(lesson.unit.subject)
-    try:
-        index=next(i for i,item in enumerate(lessons) if item.id==lesson.id)
-    except StopIteration:
-        return ''
-    if index==0:
-        return ''
-    previous=lessons[index-1]
-    previous_exam=previous.exams.filter(kind='exam',is_published=True).order_by('id').first()
-    if not previous_exam:
-        return ''
-    if request.user.is_authenticated and Attempt.objects.filter(exam=previous_exam,student=request.user,is_complete=True).exists():
-        return ''
-    return f'لازم تحل امتحان درس «{previous.title}» الأول عشان تفتح الدرس ده.'
-
-
-def _homework_gate_message(request, exam):
-    if exam.kind!='exam' or not exam.lesson_id or (request.user.is_authenticated and request.user.is_staff):
-        return ''
-    homework=exam.lesson.exams.filter(kind='homework',is_published=True).order_by('id').first()
-    if not homework:
-        return ''
-    if request.user.is_authenticated and Attempt.objects.filter(exam=homework,student=request.user,is_complete=True).exists():
-        return ''
-    return f'حل واجب درس «{exam.lesson.title}» وسلّمه الأول عشان يفتح الامتحان.'
-
 IN_DEVELOPMENT_SUBJECT_SLUGS = frozenset({'arabic', 'english', 'programming'})
 
 def _subject_locked_for_user(subject, user):
@@ -99,10 +69,6 @@ def subject_detail(request, slug):
         return _locked_subject_destination(subject)
     completed_ids=set(LessonProgress.objects.filter(student=request.user,lesson__unit__subject=subject).values_list('lesson_id',flat=True)) if request.user.is_authenticated else set()
     locked_ids={lesson.id for lesson in _ordered_subject_lessons(subject)} if preview_only else set()
-    lessons=_ordered_subject_lessons(subject)
-    if not preview_only:
-        for lesson in lessons[1:]:
-            if _lesson_gate_message(request,lesson): locked_ids.add(lesson.id)
     return render(request,'portal/subject.html',{'subject':subject,'units':subject.units.prefetch_related('lessons__resources'),'resources':subject.resources.order_by('-created_at'),'exams':subject.exams.filter(is_published=True),'completed_ids':completed_ids,'locked_ids':locked_ids,'preview_only':preview_only})
 
 @login_required
@@ -167,18 +133,10 @@ def lesson_detail(request, lesson_id):
     if _subject_locked_for_user(lesson.unit.subject, request.user):
         messages.info(request, _locked_subject_message(lesson.unit.subject))
         return _locked_subject_destination(lesson.unit.subject)
-    gate_message=_lesson_gate_message(request,lesson)
-    if gate_message:
-        messages.warning(request,gate_message)
-        return redirect_to_login(request.get_full_path()) if not request.user.is_authenticated else redirect('subject',slug=lesson.unit.subject.slug)
     done=request.user.is_authenticated and LessonProgress.objects.filter(student=request.user,lesson=lesson).exists()
     resources={r.kind:r for r in lesson.resources.all()}
     assessments=lesson.exams.filter(is_published=True).prefetch_related('questions').order_by('-kind','id')
-    homework_submitted=request.user.is_authenticated and Attempt.objects.filter(exam__lesson=lesson,exam__kind='homework',exam__is_published=True,student=request.user,is_complete=True).exists()
-    locked_assessment_ids=set()
-    if not homework_submitted and not (request.user.is_authenticated and request.user.is_staff):
-        locked_assessment_ids=set(assessments.filter(kind='exam').values_list('id',flat=True))
-    return render(request,'portal/lesson.html',{'lesson':lesson,'subject':lesson.unit.subject,'resources':resources,'done':done,'assessments':assessments,'homework_submitted':homework_submitted,'locked_assessment_ids':locked_assessment_ids})
+    return render(request,'portal/lesson.html',{'lesson':lesson,'subject':lesson.unit.subject,'resources':resources,'done':done,'assessments':assessments})
 
 
 def _resource_access_redirect(request, resource):
@@ -188,21 +146,6 @@ def _resource_access_redirect(request, resource):
             return redirect_to_login(request.get_full_path())
         messages.info(request, _locked_subject_message(subject))
         return _locked_subject_destination(subject)
-    if resource.lesson:
-        gate_message = _lesson_gate_message(request, resource.lesson)
-        if gate_message:
-            if not request.user.is_authenticated:
-                return redirect_to_login(request.get_full_path())
-            messages.warning(request, gate_message)
-            return redirect('subject', slug=subject.slug)
-        if resource.kind == 'exam' and not (request.user.is_authenticated and request.user.is_staff):
-            homework = resource.lesson.exams.filter(kind='homework', is_published=True).order_by('id').first()
-            submitted = request.user.is_authenticated and homework and Attempt.objects.filter(
-                exam=homework, student=request.user, is_complete=True
-            ).exists()
-            if homework and not submitted:
-                messages.warning(request, f'حل واجب درس «{resource.lesson.title}» وسلّمه الأول عشان يفتح الامتحان.')
-                return redirect('lesson', lesson_id=resource.lesson_id)
     return None
 
 
@@ -288,19 +231,7 @@ def exams(request):
     exams=list(Exam.objects.filter(is_published=True).select_related('subject','lesson__unit__subject'))
     if not request.user.is_staff:
         exams=[exam for exam in exams if not _subject_locked_for_user(exam.lesson.unit.subject if exam.lesson_id else exam.subject, request.user)]
-    locked_exam_messages={}
-    for exam in exams:
-        if exam.lesson_id:
-            lesson_gate=_lesson_gate_message(request,exam.lesson)
-            if lesson_gate:
-                exam.lock_message='أكمل امتحان الدرس السابق أولًا'
-                locked_exam_messages[exam.id]=exam.lock_message
-                continue
-        homework_gate=_homework_gate_message(request,exam)
-        if homework_gate:
-            exam.lock_message='حل واجب الدرس أولًا'
-            locked_exam_messages[exam.id]=exam.lock_message
-    return render(request,'portal/exams.html',{'exams':exams,'locked_exam_ids':set(locked_exam_messages),'attempts':Attempt.objects.filter(student=request.user).select_related('exam','exam__subject','exam__lesson')[:12]})
+    return render(request,'portal/exams.html',{'exams':exams,'attempts':Attempt.objects.filter(student=request.user).select_related('exam','exam__subject','exam__lesson')[:12]})
 
 @login_required
 def take_exam(request, exam_id):
@@ -311,15 +242,6 @@ def take_exam(request, exam_id):
         return _locked_subject_destination(exam_subject)
     session_key=f'exam_started_{exam.id}'
     homework_key=f'homework_flow_{exam.id}'
-    if exam.lesson_id:
-        lesson_gate=_lesson_gate_message(request,exam.lesson)
-        if lesson_gate:
-            messages.warning(request,lesson_gate)
-            return redirect('subject',slug=exam.lesson.unit.subject.slug)
-    homework_gate=_homework_gate_message(request,exam)
-    if homework_gate:
-        messages.warning(request,homework_gate)
-        return redirect('lesson',lesson_id=exam.lesson_id) if exam.lesson_id else redirect('exams')
     previous=Attempt.objects.filter(exam=exam,student=request.user).order_by('-completed_at').first()
     if previous and not exam.allow_retake:
         return redirect('exam_result',attempt_id=previous.id)
@@ -556,10 +478,6 @@ def complete_lesson(request, lesson_id):
     if _subject_locked_for_user(lesson.unit.subject, request.user):
         messages.info(request, _locked_subject_message(lesson.unit.subject))
         return _locked_subject_destination(lesson.unit.subject)
-    gate_message=_lesson_gate_message(request,lesson)
-    if gate_message:
-        messages.warning(request,gate_message)
-        return redirect('subject',slug=lesson.unit.subject.slug)
     LessonProgress.objects.get_or_create(student=request.user,lesson=lesson)
     return redirect('progress')
 
