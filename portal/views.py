@@ -5,7 +5,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.views import redirect_to_login
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden
 from django.utils.http import content_disposition_header
 from django.shortcuts import get_object_or_404, redirect, render
@@ -70,7 +70,7 @@ def subject_detail(request, slug):
         return _locked_subject_destination(subject)
     completed_ids=set(LessonProgress.objects.filter(student=request.user,lesson__unit__subject=subject).values_list('lesson_id',flat=True)) if request.user.is_authenticated else set()
     locked_ids={lesson.id for lesson in _ordered_subject_lessons(subject)} if preview_only else set()
-    return render(request,'portal/subject.html',{'subject':subject,'units':subject.units.prefetch_related('lessons__resources'),'resources':subject.resources.order_by('-created_at'),'exams':subject.exams.filter(is_published=True),'completed_ids':completed_ids,'locked_ids':locked_ids,'preview_only':preview_only})
+    return render(request,'portal/subject.html',{'subject':subject,'units':subject.units.order_by('order','id').prefetch_related(Prefetch('lessons', queryset=Lesson.objects.order_by('order','id').prefetch_related('resources'))),'resources':subject.resources.order_by('-created_at'),'exams':subject.exams.filter(is_published=True),'completed_ids':completed_ids,'locked_ids':locked_ids,'preview_only':preview_only})
 
 @login_required
 def wallet(request):
