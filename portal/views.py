@@ -7,6 +7,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden
+from django.utils.http import content_disposition_header
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -172,7 +173,11 @@ def resource_file(request, resource_id):
         return denied
     if not resource.file:
         raise Http404('الملف غير متاح')
-    return FileResponse(resource.file.open('rb'), content_type='application/pdf')
+    response = FileResponse(resource.file.open('rb'), content_type='application/pdf')
+    response['Content-Disposition'] = content_disposition_header(False, resource.file.name.rsplit('/', 1)[-1])
+    response['X-Frame-Options'] = 'SAMEORIGIN'
+    response['Cache-Control'] = 'private, no-store'
+    return response
 
 
 def resource_preview(request, resource_id, page_number):
