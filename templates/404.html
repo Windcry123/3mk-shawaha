@@ -1,0 +1,15 @@
+{% extends 'portal/base.html' %}
+{% block title %}الصفحة غير موجودة · Fokkaha Bac{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container text-center py-5">
+    <span class="eyebrow">خطأ 404</span>
+    <h1 class="mb-3" style="font-size: clamp(32px, 6vw, 48px); font-weight: 900; color: #081629;">الصفحة غير موجودة</h1>
+    <p class="muted mb-4">يبدو أن الرابط الذي تحاول الوصول إليه غير متاح أو تم نقله.</p>
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+      <a class="btn btn-gold" href="{% url 'home' %}">العودة للرئيسية ←</a>
+      <a class="btn btn-outline-secondary" href="{% url 'home' %}#subjects">تصفح المواد</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

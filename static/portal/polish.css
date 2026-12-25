@@ -311,3 +311,52 @@ input.form-control:focus, select.form-control:focus, select.form-select:focus, t
   .feature-card { min-height:165px; padding:18px; }
   .subject-preview-callout { align-items:flex-start; flex-direction:column; padding:19px; }
 }
+
+
+/* QA & UX fixes: RTL auth contrast, mobile menu clipping, hero visibility & overlap, footer contrast */
+.form-shell {
+  background: linear-gradient(245deg, var(--navy) 0 47%, #edf0f4 47%);
+}
+.home-hero .hero-copy {
+  animation: none;
+  opacity: 1;
+}
+.study-panel {
+  animation: panel-float 7s ease-in-out infinite;
+  opacity: 1;
+}
+.site-footer small {
+  color: #b8c3d0;
+}
+.form-card .helptext,
+.form-card ul {
+  direction: rtl;
+  text-align: right;
+  line-height: 1.8;
+}
+@media (max-width: 991.98px) {
+  .site-nav .navbar-collapse,
+  .site-nav .navbar-collapse.show {
+    overflow: visible;
+    max-height: none;
+  }
+  .hero-note {
+    position: static;
+    margin-top: 12px;
+    display: inline-block;
+    transform: none;
+    animation: none;
+  }
+}
+@media (max-width: 767.98px) {
+  .form-shell {
+    background: linear-gradient(180deg, var(--navy) 0 32%, #edf0f4 32%);
+  }
+  .home-hero-art {
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+}

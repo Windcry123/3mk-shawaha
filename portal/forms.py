@@ -8,12 +8,20 @@ from .models import Post, Comment, Profile, WalletTopUp, SupportTicket, SupportM
 
 class SignUpForm(UserCreationForm):
     first_name = forms.CharField(label='الاسم', max_length=150)
-    username = forms.CharField(label='رقم الموبايل', max_length=11, widget=forms.TextInput(attrs={'inputmode':'tel','placeholder':'01xxxxxxxxx'}))
-    email = forms.EmailField(label='البريد الإلكتروني')
+    username = forms.CharField(label='رقم الموبايل', max_length=11, widget=forms.TextInput(attrs={'inputmode':'tel','dir':'ltr','autocomplete':'tel','placeholder':'01xxxxxxxxx'}))
+    email = forms.EmailField(label='البريد الإلكتروني', widget=forms.EmailInput(attrs={'dir':'ltr','autocomplete':'email'}))
     class Meta:
         model = User
         fields = ('first_name','username','email','password1','password2')
         labels = {'password1':'كلمة المرور','password2':'تأكيد كلمة المرور'}
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['password1'].label = 'كلمة المرور'
+        self.fields['password1'].help_text = 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل وألا تكون أرقامًا فقط.'
+        self.fields['password1'].widget.attrs['autocomplete'] = 'new-password'
+        self.fields['password2'].label = 'تأكيد كلمة المرور'
+        self.fields['password2'].help_text = 'أعد إدخال نفس كلمة المرور للتأكيد.'
+        self.fields['password2'].widget.attrs['autocomplete'] = 'new-password'
     def clean_username(self):
         phone = self.cleaned_data['username'].strip()
         if not re.fullmatch(r'01[0125]\d{8}', phone):
@@ -29,6 +37,10 @@ class SignUpForm(UserCreationForm):
 
 class PortalAuthenticationForm(AuthenticationForm):
     username = forms.CharField(label='رقم الموبايل أو اسم المستخدم', widget=forms.TextInput(attrs={'autofocus':True,'autocomplete':'username'}))
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['password'].label = 'كلمة المرور'
+        self.fields['password'].widget.attrs['autocomplete'] = 'current-password'
 
 class ProfileForm(forms.ModelForm):
     avatar = forms.ImageField(label='الصورة الشخصية', required=False)
