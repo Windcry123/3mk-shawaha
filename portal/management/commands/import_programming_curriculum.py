@@ -44,11 +44,12 @@ class Command(BaseCommand):
                 imported += 1
         final_unit = Unit.objects.filter(subject=subject).order_by('-order').first()
         if final_unit:
+            Lesson.objects.filter(unit=final_unit, title__icontains='3D المنهج كله').exclude(title='15 · 3D المنهج كله').update(title='15 · 3D المنهج كله')
             Lesson.objects.update_or_create(
                 unit=final_unit,
-                title='15. 3D المنهج كله',
+                title='15 · 3D المنهج كله',
                 defaults={
-                    'order': (final_unit.lessons.exclude(title='15. 3D المنهج كله').aggregate(max_order=Max('order'))['max_order'] or 0) + 1,
+                    'order': (final_unit.lessons.exclude(title__icontains='3D المنهج كله').aggregate(max_order=Max('order'))['max_order'] or 0) + 1,
                     'summary': 'افتح تجربة ثلاثية الأبعاد تفاعلية تشمل منهج البرمجة والذكاء الاصطناعي كاملًا.',
                 },
             )

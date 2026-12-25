@@ -9,6 +9,7 @@ from django.db.models import Count, Prefetch, Q
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden
 from django.utils.http import content_disposition_header
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 import math
@@ -25,7 +26,7 @@ def _can_manage_support(user):
     return user.is_staff or TeamMembership.objects.filter(user=user,department=TeamMembership.Department.TECH_SUPPORT).exists()
 
 
-IN_DEVELOPMENT_SUBJECT_SLUGS = frozenset({'arabic', 'english'})
+IN_DEVELOPMENT_SUBJECT_SLUGS = frozenset({'arabic'})
 
 def _subject_locked_for_user(subject, user):
     if not subject or user.is_staff:
@@ -71,6 +72,50 @@ def subject_detail(request, slug):
     completed_ids=set(LessonProgress.objects.filter(student=request.user,lesson__unit__subject=subject).values_list('lesson_id',flat=True)) if request.user.is_authenticated else set()
     locked_ids={lesson.id for lesson in _ordered_subject_lessons(subject)} if preview_only else set()
     return render(request,'portal/subject.html',{'subject':subject,'units':subject.units.order_by('order','id').prefetch_related(Prefetch('lessons', queryset=Lesson.objects.order_by('order','id').prefetch_related('resources'))),'resources':subject.resources.order_by('-created_at'),'exams':subject.exams.filter(is_published=True),'completed_ids':completed_ids,'locked_ids':locked_ids,'preview_only':preview_only})
+
+def english_unit_detail(request, unit_order):
+    subject = get_object_or_404(Subject, slug='english')
+    if _subject_locked_for_user(subject, request.user):
+        messages.info(request, _locked_subject_message(subject))
+        return _locked_subject_destination(subject)
+    unit = get_object_or_404(subject.units.prefetch_related('lessons__exams__questions'), order=unit_order)
+    lesson = unit.lessons.first()
+    assessments = lesson.exams.filter(is_published=True).prefetch_related('questions').order_by('-kind') if lesson else []
+    return render(request, 'portal/english_unit.html', {
+        'subject': subject, 'unit': unit, 'assessments': assessments,
+    })
+
+def english_unit_content(request, unit_order):
+    subject = get_object_or_404(Subject, slug='english')
+    if _subject_locked_for_user(subject, request.user):
+        raise Http404
+    unit = get_object_or_404(subject.units, order=unit_order)
+    source = settings.BASE_DIR / 'static' / 'portal' / 'english' / f'unit{unit_order}-preview.html'
+    if not source.is_file():
+        raise Http404('محتوى الوحدة غير متاح.')
+    page = source.read_text(encoding='utf-8')
+    first_lesson = unit.lessons.order_by('order', 'id').first()
+    assessments = Exam.objects.filter(lesson=first_lesson, is_published=True).order_by('kind', 'id') if first_lesson else Exam.objects.none()
+    assessment_buttons = []
+    for assessment in assessments:
+        label = 'افتح الواجب' if assessment.kind == 'homework' else 'افتح الامتحان'
+        icon = '✎' if assessment.kind == 'homework' else '✓'
+        assessment_buttons.append(
+            f'<a class="portal-assessment-button" href="{reverse("take_exam", args=[assessment.id])}">'
+            f'<span aria-hidden="true">{icon}</span> {label}<small>{assessment.questions.count()} سؤال</small></a>'
+        )
+    if assessment_buttons:
+        footer = '''<style>
+.portal-assessments{direction:rtl;max-width:1100px;margin:56px auto 30px;padding:26px 22px;border:1px solid #dce5e8;border-radius:22px;background:linear-gradient(135deg,#f8fbfa,#eef5f4);box-shadow:0 16px 42px rgba(31,58,67,.10);font-family:inherit;color:#203447;text-align:right}
+.portal-assessments h2{margin:0 0 8px;font-size:clamp(1.3rem,3vw,1.8rem)}.portal-assessments p{margin:0;color:#647789}
+.portal-assessment-actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:20px}.portal-assessment-button{display:flex;align-items:center;gap:10px;min-width:210px;padding:14px 18px;border-radius:15px;background:#173d48;color:#fff!important;text-decoration:none!important;font-weight:700;box-shadow:0 8px 20px rgba(23,61,72,.18);transition:transform .2s,box-shadow .2s}.portal-assessment-button:hover{transform:translateY(-2px);box-shadow:0 12px 25px rgba(23,61,72,.25)}.portal-assessment-button span{font-size:1.25rem;color:#f1c879}.portal-assessment-button small{margin-right:auto;color:#c7d8d9;font-weight:500}
+@media(prefers-color-scheme:dark){.portal-assessments{background:#192a31;border-color:#344b52;color:#f3f6f6}.portal-assessments p{color:#bcc9cd}.portal-assessment-button{background:#d6b66c;color:#17282d!important}.portal-assessment-button span,.portal-assessment-button small{color:#24383d}}
+@media(max-width:560px){.portal-assessments{margin:36px 12px 20px;padding:20px 16px}.portal-assessment-actions{display:grid;grid-template-columns:1fr}.portal-assessment-button{min-width:0}}
+</style><section class="portal-assessments" aria-labelledby="portal-assessments-title"><h2 id="portal-assessments-title">خلصت الوحدة؟ جرّب نفسك</h2><p>الواجب والامتحان منفصلان، وكل زر يفتح تقييم الوحدة دي مباشرة.</p><div class="portal-assessment-actions">''' + ''.join(assessment_buttons) + '''</div></section>'''
+        page = page.replace('</body>', footer + '</body>')
+    response = HttpResponse(page, content_type='text/html; charset=utf-8')
+    response['Cache-Control'] = 'private, no-store'
+    return response
 
 @login_required
 def wallet(request):
@@ -135,7 +180,7 @@ def lesson_detail(request, lesson_id):
         messages.info(request, _locked_subject_message(lesson.unit.subject))
         return _locked_subject_destination(lesson.unit.subject)
     if lesson.unit.subject.slug == 'programming':
-        if lesson.title == '15. 3D المنهج كله':
+        if lesson.title in {'15. 3D المنهج كله', '15 · 3D المنهج كله'}:
             return redirect('programming_3d')
         return redirect(f"/programming/3d/?lesson=u{lesson.unit.order}-l{lesson.order}")
     done=request.user.is_authenticated and LessonProgress.objects.filter(student=request.user,lesson=lesson).exists()
@@ -174,6 +219,8 @@ def resource_file(request, resource_id):
     if not resource.file:
         raise Http404('الملف غير متاح')
     response = FileResponse(resource.file.open('rb'), content_type='application/pdf')
+    # Keep protected PDFs inline for the lesson reader while preventing the
+    # browser from guessing a different content type.
     response['Content-Disposition'] = content_disposition_header(False, resource.file.name.rsplit('/', 1)[-1])
     response['X-Frame-Options'] = 'SAMEORIGIN'
     response['Cache-Control'] = 'private, no-store'
@@ -203,9 +250,23 @@ def community_attachment(request, post_id, kind):
         raise Http404('المرفق غير متاح')
     return FileResponse(field.open('rb'), content_type=content_type)
 
+def subjects_index(request):
+    return redirect('/#subjects')
+
 def community(request):
-    posts=Post.objects.select_related('author').annotate(likes_count=Count('likes')).order_by('-created_at')
-    return render(request,'portal/community.html',{'posts':posts,'form':PostForm()})
+    posts=Post.objects.select_related('author','subject').annotate(likes_count=Count('likes'),comments_count=Count('comments'))
+    query=request.GET.get('q','').strip()
+    subject_id=request.GET.get('subject','').strip()
+    sort=request.GET.get('sort','newest')
+    if query:
+        posts=posts.filter(Q(body__icontains=query)|Q(author__first_name__icontains=query)|Q(author__username__icontains=query))
+    if subject_id.isdigit():
+        posts=posts.filter(subject_id=int(subject_id))
+    if sort=='unanswered':
+        posts=posts.filter(comments_count=0).order_by('-created_at')
+    else:
+        sort='newest'; posts=posts.order_by('-created_at')
+    return render(request,'portal/community.html',{'posts':posts,'form':PostForm(),'subjects':Subject.objects.order_by('order','name'),'query':query,'selected_subject':subject_id,'sort':sort})
 
 @login_required
 @require_POST

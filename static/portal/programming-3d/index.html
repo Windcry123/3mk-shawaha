@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#12363a">
+  <title>معمل البرمجة التفاعلي | الصف الثاني بكالوريا</title>
+  <style>
+    :root{--ink:#183638;--muted:#668083;--teal:#147b78;--teal-dark:#12363a;--mint:#bce6da;--cream:#fbf8ef;--paper:#fff;--line:#dce9e5;--coral:#ef987c;--gold:#eac66d;--shadow:0 18px 48px #173c3b12;--radius:22px}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:linear-gradient(145deg,#f3f8f5 0%,#f7f8f1 58%,#eef4f2 100%);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.75}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    .topbar{background:linear-gradient(112deg,#12363a,#175d5b 58%,#296c69);color:white;padding:22px max(22px,calc((100vw - 1440px)/2));position:relative;overflow:hidden}
+    .topbar:before,.topbar:after{content:"";position:absolute;border:1px solid #ffffff20;border-radius:50%;pointer-events:none}
+    .topbar:before{width:360px;height:360px;right:-115px;top:-230px;box-shadow:0 0 0 32px #ffffff09,0 0 0 68px #ffffff07}
+    .topbar:after{width:200px;height:200px;left:8%;bottom:-158px;box-shadow:0 0 0 27px #ffffff08}
+    .top-inner{max-width:1440px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:20px;position:relative;z-index:1}
+    .brand{display:flex;align-items:center;gap:15px}
+    .brand-mark{height:52px;width:52px;border-radius:17px;background:linear-gradient(145deg,#dbf5e9,#81cbbc);color:#0d4d4b;display:grid;place-items:center;font-weight:900;font-size:23px;box-shadow:inset -5px -6px 12px #12635a26,0 8px 20px #071c1d38;transform:rotate(-5deg)}
+    .brand h1{margin:0;font-size:clamp(20px,2.3vw,29px);line-height:1.25;letter-spacing:-.4px}
+    .brand p{margin:5px 0 0;color:#d1e9e1;font-size:14px}
+    .top-tag{border:1px solid #ffffff35;background:#ffffff12;color:#effbf4;border-radius:999px;padding:7px 13px;font-size:12px;white-space:nowrap}
+    .shell{max-width:1440px;margin:0 auto;padding:24px 22px 58px;display:grid;grid-template-columns:286px minmax(0,1fr);gap:22px;align-items:start}
+    .sidebar{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;background:#ffffffd9;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;scrollbar-width:thin;scrollbar-color:#b4d5ca transparent}
+    .search-wrap{position:relative;margin-bottom:14px}
+    .search-wrap span{position:absolute;right:13px;top:7px;color:#78908c;font-size:19px}
+    .search{width:100%;border:1px solid var(--line);border-radius:13px;background:#f7fbf8;padding:9px 40px 9px 12px;color:var(--ink);outline:none}
+    .search:focus{border-color:#72b9a8;box-shadow:0 0 0 3px #72b9a826}
+    .nav-label{font-size:11px;letter-spacing:.5px;color:#7a9290;margin:14px 4px 8px;font-weight:800}
+    .unit-nav{margin:0 0 8px}
+    .unit-title{border:0;background:transparent;padding:8px 5px;width:100%;display:flex;align-items:center;gap:9px;color:#315150;font-weight:800;text-align:right}
+    .unit-dot{width:26px;height:26px;border-radius:9px;background:#e1f2eb;color:#227b6d;display:grid;place-items:center;font-size:12px;font-weight:900;flex:none}
+    .lesson-list{display:grid;gap:4px;padding-right:13px;border-right:1px solid #d9e9e3;margin-right:12px}
+    .lesson-link{border:0;text-align:right;background:transparent;color:#617775;border-radius:10px;padding:7px 10px;font-size:13px;line-height:1.45;transition:.18s}
+    .lesson-link:hover{background:#edf7f2;color:#256c63}
+    .lesson-link.active{background:#e1f1e9;color:#115b54;font-weight:800;box-shadow:inset -3px 0 #46a38d}
+    .no-results{display:none;color:#819391;font-size:13px;padding:12px;text-align:center}
+    .content{min-width:0}
+    .welcome-line{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:1px 3px 14px;color:#718785;font-size:13px}
+    .progress{height:6px;width:150px;background:#dfebe5;border-radius:999px;overflow:hidden}
+    .progress i{display:block;height:100%;background:linear-gradient(90deg,#64bca0,#eac66d);width:0;transition:width .35s}
+    .lesson-head{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:23px 26px 21px;position:relative;overflow:hidden}
+    .lesson-head:after{content:"";position:absolute;left:-44px;top:-56px;width:155px;height:155px;border:1px solid #d9eee5;border-radius:42px;transform:rotate(31deg);box-shadow:0 0 0 18px #eaf6f044,0 0 0 39px #eaf6f033}
+    .eyebrow{color:#4c9b88;font-size:12px;font-weight:900;letter-spacing:.2px;position:relative;z-index:1}
+    .lesson-head h2{font-size:clamp(23px,2.6vw,34px);margin:3px 0 7px;line-height:1.35;position:relative;z-index:1}
+    .lesson-head p{margin:0;color:#647b79;max-width:850px;position:relative;z-index:1}
+    .lesson-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:15px;position:relative;z-index:1}
+    .pill{border:1px solid #dcece5;background:#f5faf7;color:#53736c;border-radius:999px;font-size:11px;font-weight:700;padding:4px 10px}
+    .lab{margin-top:18px;border-radius:26px;background:radial-gradient(ellipse at 50% 46%,#1a6460 0,#174a4b 33%,#14383f 70%,#112d35 100%);color:#f2fbf7;box-shadow:0 20px 45px #153a3924;overflow:hidden;position:relative;min-height:445px}
+    .lab:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:35px 35px;mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 78%,transparent);pointer-events:none}
+    .lab-top{position:relative;z-index:2;padding:19px 22px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .lab-title{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px}
+    .lab-icon{width:31px;height:31px;border-radius:10px;background:#b4eddb1c;border:1px solid #ccfff62a;display:grid;place-items:center;color:#baf0dc}
+    .drag-hint{color:#b5d3cc;font-size:11px}
+    .scene{height:277px;position:relative;perspective:1050px;perspective-origin:50% 52%;touch-action:pan-y;user-select:none;overflow:hidden}
+    .scene:before{content:"";position:absolute;width:390px;height:110px;left:50%;top:48%;transform:translate(-50%,-50%) rotateX(78deg);border:1px solid #b6e9d430;border-radius:50%;box-shadow:0 0 0 26px #a5e9d60a,0 0 0 52px #a5e9d608;pointer-events:none}
+    .scene:after{content:"";position:absolute;width:205px;height:205px;left:50%;top:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#8bdac122 0,transparent 68%);pointer-events:none}
+    .ring{position:absolute;width:0;height:0;top:50%;left:50%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.2,1);z-index:2}
+    .cube-card{position:absolute;left:-100px;top:-76px;width:200px;height:152px;border:1px solid #baf2df55;border-radius:19px;background:linear-gradient(155deg,#327c77ed,#1b514feF 60%,#163e46ef);box-shadow:inset 0 1px #ffffff21,inset -7px -9px 19px #0b292c55,0 18px 38px #071f2540;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px;color:#f4fbf8;backface-visibility:hidden;transform-style:preserve-3d;transition:filter .25s,opacity .25s,border-color .25s;cursor:pointer}
+    .cube-card:before{content:"";position:absolute;inset:3px;border-radius:15px;border:1px solid #ffffff14;transform:translateZ(-8px);pointer-events:none}
+    .cube-card:after{content:"";position:absolute;width:40px;height:1px;background:#fff8;top:12px;right:14px;transform:rotate(-30deg);opacity:.5}
+    .cube-card:hover{border-color:#fff9;filter:brightness(1.12)}
+    .cube-card.active{background:linear-gradient(145deg,#a9e5cf,#61b9a0 54%,#3a8e82);color:#103b3b;border-color:#dbffeb;box-shadow:inset 0 2px 5px #f0fff488,inset 0 -10px 18px #23857540,0 20px 44px #06191b65;z-index:3}
+    .cube-card.active .card-number{background:#145a55;color:#eafff4;box-shadow:0 4px 8px #12484255}
+    .card-number{height:34px;width:34px;border-radius:12px;background:#d7f2e629;border:1px solid #e1fff63b;color:#d7f4e9;display:grid;place-items:center;font-size:13px;font-weight:900;margin-bottom:8px;box-shadow:inset 0 1px #ffffff1a}
+    .card-title{font-weight:850;font-size:16px;line-height:1.4;max-width:175px}
+    .card-sub{font-size:10px;margin-top:5px;color:#c8e5dc}
+    .cube-card.active .card-sub{color:#21635b}
+    .scene-floor{position:absolute;left:50%;top:57%;width:440px;height:110px;transform:translate(-50%,0) rotateX(75deg);border-radius:50%;border:1px solid #9ee7d324;box-shadow:0 0 0 12px #a2f1db08,0 0 45px #65d1b51a;pointer-events:none}
+    .lab-controls{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:12px;padding:3px 15px 20px}
+    .control-btn{width:38px;height:38px;border:1px solid #bfece333;border-radius:13px;background:#ffffff10;color:#e8fff5;font-size:17px;transition:.18s}
+    .control-btn:hover{background:#ffffff22;transform:translateY(-2px)}
+    .step-count{min-width:66px;text-align:center;color:#c8e7df;font-size:12px;font-variant-numeric:tabular-nums}
+    .detail-card{display:grid;grid-template-columns:104px 1fr;gap:15px;align-items:center;background:#ffffffed;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 18px;margin-top:13px;min-height:102px}
+    .detail-art{height:69px;border-radius:15px;background:linear-gradient(135deg,#dff3e9,#fff4d7);position:relative;overflow:hidden;display:grid;place-items:center}
+    .detail-art:before{content:"";height:43px;width:43px;border-radius:13px;background:linear-gradient(140deg,#74c4ac,#357e78);transform:rotateX(22deg) rotateY(-24deg) rotateZ(-12deg);box-shadow:9px 10px 0 #4a9d8970,17px 18px 19px #24695c20}
+    .detail-art:after{content:"";position:absolute;inset:auto 8px 8px auto;width:20px;height:20px;border:1px solid #459a814a;border-radius:7px;transform:rotate(24deg)}
+    .detail-kicker{font-size:10px;color:#62a58f;font-weight:900}
+    .detail-copy h3{margin:1px 0 2px;font-size:18px;line-height:1.4}
+    .detail-copy p{margin:0;color:#607775;font-size:13px;line-height:1.65}
+    .source-section{margin-top:21px;background:#ffffffc9;border:1px solid var(--line);border-radius:var(--radius);padding:19px 20px 22px}
+    .section-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:12px}
+    .section-head h3{margin:0;font-size:17px;display:flex;align-items:center;gap:9px}
+    .section-head h3 i{font-style:normal;background:#e5f3ed;color:#2a806e;border-radius:9px;width:29px;height:29px;display:grid;place-items:center;font-size:14px}
+    .section-head p{font-size:11px;color:#7b8f8c;margin:3px 0 0}
+    .pdf-btn{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;background:#edf7f2;border:1px solid #d8ebe2;border-radius:11px;color:#317669;text-decoration:none;font-size:11px;font-weight:800;white-space:nowrap}
+    .pdf-btn:hover{background:#dff1e8}
+    .pages{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}
+    .page-thumb{border:1px solid #dce9e5;border-radius:14px;padding:7px;background:#fff;box-shadow:0 6px 18px #153c3b0c;transition:transform .18s,box-shadow .18s;cursor:zoom-in}
+    .page-thumb:hover{transform:translateY(-3px);box-shadow:0 12px 26px #153c3b18}
+    .page-thumb img{display:block;width:100%;height:auto;border-radius:8px;aspect-ratio:595/842;object-fit:contain;background:#f8faf9}
+    .page-thumb figcaption{text-align:center;color:#829591;font-size:10px;padding:4px 0 1px}
+    .lesson-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
+    .lesson-nav-btn{border:1px solid var(--line);background:#fff;border-radius:13px;color:#376b64;padding:8px 13px;font-weight:800;font-size:12px;box-shadow:0 4px 12px #123a3308}
+    .lesson-nav-btn:hover{border-color:#a8d4c4;background:#f3faf6}
+    .lesson-nav-btn:disabled{opacity:.4;cursor:not-allowed}
+    .foot-note{font-size:10px;color:#82938f;text-align:center}
+    .modal{position:fixed;inset:0;background:#102628d9;display:none;align-items:center;justify-content:center;padding:20px;z-index:20;backdrop-filter:blur(6px)}
+    .modal.open{display:flex}
+    .modal-box{max-width:min(920px,96vw);max-height:94vh;background:#f8fbf9;border-radius:18px;padding:12px;box-shadow:0 30px 80px #0007;position:relative}
+    .modal-box img{display:block;max-width:100%;max-height:calc(94vh - 24px);object-fit:contain;border-radius:9px}
+    .modal-close{position:absolute;top:18px;left:18px;border:0;border-radius:50%;width:38px;height:38px;background:#143d3c;color:#fff;font-size:21px;z-index:1;box-shadow:0 4px 10px #0003}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media(max-width:980px){.shell{grid-template-columns:240px minmax(0,1fr);gap:15px;padding-inline:14px}.cube-card{width:174px;left:-87px}.lab{min-height:428px}.scene{height:260px}}
+    @media(max-width:720px){.topbar{padding:16px}.top-inner{align-items:flex-start}.top-tag{display:none}.shell{display:flex;flex-direction:column;padding:12px;width:100%;gap:13px}.sidebar{position:static;max-height:none;width:100%;padding:11px 12px}.sidebar .nav-label{display:none}.unit-nav{display:inline-block;vertical-align:top;width:calc(50% - 5px);margin:4px 2px}.lesson-list{display:none}.unit-nav.open .lesson-list{display:grid;margin-top:4px}.content{width:100%}.lesson-head{padding:18px}.welcome-line{margin-bottom:9px}.progress{width:105px}.lab{border-radius:20px;min-height:390px}.lab-top{padding:15px 14px 0;align-items:flex-start;flex-direction:column;gap:2px}.drag-hint{font-size:10px}.scene{height:235px;perspective:760px}.cube-card{width:154px;height:136px;left:-77px;top:-68px;padding:9px}.card-title{font-size:14px}.card-number{width:30px;height:30px;margin-bottom:5px}.card-sub{font-size:9px}.detail-card{grid-template-columns:72px 1fr;padding:12px;gap:11px}.detail-art{height:61px}.detail-copy h3{font-size:16px}.detail-copy p{font-size:12px}.source-section{padding:15px 12px}.pages{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}.page-thumb{padding:5px}.section-head{align-items:flex-start}.section-head p{display:none}.pdf-btn{font-size:10px;padding:6px 8px}.foot-note{display:none}}
+    @media(max-width:410px){.brand-mark{height:44px;width:44px}.brand p{font-size:12px}.unit-nav{width:100%}.unit-nav.open .lesson-list{display:grid}.lab{min-height:375px}.scene{height:222px}.lesson-head h2{font-size:22px}.lesson-head p{font-size:13px}.pages{grid-template-columns:1fr 1fr}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <div class="brand"><div class="brand-mark" aria-hidden="true">3D</div><div><h1>معمل البرمجة التفاعلي</h1><p>الصف الثاني بكالوريا · تعلّم بصري تفاعلي</p></div></div>
+      <span class="top-tag">١٤ درسًا · ٤ وحدات · يعمل دون إنترنت</span>
+    </div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar" aria-label="قائمة الدروس">
+      <label class="sr-only" for="search">ابحث عن درس</label>
+      <div class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" class="search" type="search" placeholder="ابحث عن درس..." autocomplete="off"></div>
+      <div class="nav-label">الوحدات والدروس</div>
+      <div id="lessonNav"></div>
+      <div class="no-results" id="noResults">مش لاقي درس بالاسم ده.</div>
+    </aside>
+    <main class="content">
+      <div class="welcome-line"><span id="positionLabel">الدرس ١ من ١٤</span><span class="progress" aria-hidden="true"><i id="progressBar"></i></span></div>
+      <section class="lesson-head" aria-labelledby="lessonTitle">
+        <div class="eyebrow" id="unitLabel"></div>
+        <h2 id="lessonTitle"></h2>
+        <p id="lessonSummary"></p>
+        <div class="lesson-meta"><span class="pill" id="lessonCount"></span><span class="pill">صورة تفاعلية ثلاثية الأبعاد</span><span class="pill">محتوى الملزمة الأصلية بالأسفل</span></div>
+      </section>
+      <section class="lab" aria-label="مشهد ثلاثي الأبعاد تفاعلي">
+        <div class="lab-top"><div class="lab-title"><span class="lab-icon" aria-hidden="true">✦</span><span id="diagramHeading">الفكرة في صورة ثلاثية الأبعاد</span></div><div class="drag-hint">اسحب المشهد أو اضغط على أي بطاقة لتفاصيلها</div></div>
+        <div class="scene" id="scene" tabindex="0" aria-label="اسحب يمينًا أو يسارًا لتدوير البطاقات">
+          <div class="scene-floor"></div>
+          <div class="ring" id="ring"></div>
+        </div>
+        <div class="lab-controls">
+          <button class="control-btn" id="prevNode" aria-label="العنصر السابق">›</button>
+          <span class="step-count" id="stepCount" aria-live="polite"></span>
+          <button class="control-btn" id="nextNode" aria-label="العنصر التالي">‹</button>
+        </div>
+      </section>
+      <section class="detail-card" aria-live="polite">
+        <div class="detail-art" aria-hidden="true"></div>
+        <div class="detail-copy"><div class="detail-kicker">الفكرة المختارة</div><h3 id="detailTitle"></h3><p id="detailText"></p></div>
+      </section>
+      <section class="source-section" aria-labelledby="sourceHeading">
+        <div class="section-head">
+          <div><h3 id="sourceHeading"><i aria-hidden="true">▤</i> صفحات الملزمة</h3><p>اضغط على الصفحة لعرضها بحجم أكبر، أو افتح ملف الدرس الأصلي.</p></div>
+          <a id="pdfLink" class="pdf-btn" target="_blank" rel="noopener">⇩ تحميل PDF الأصلي</a>
+        </div>
+        <div class="pages" id="pages"></div>
+      </section>
+      <div class="lesson-foot">
+        <button class="lesson-nav-btn" id="prevLesson">→ الدرس السابق</button>
+        <span class="foot-note">المخططات للتوضيح والمراجعة، والصفحات الأصلية محفوظة كما وصلت.</span>
+        <button class="lesson-nav-btn" id="nextLesson">الدرس التالي ←</button>
+      </div>
+    </main>
+  </div>
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="تكبير صفحة الملزمة"><div class="modal-box"><button class="modal-close" id="modalClose" aria-label="إغلاق">×</button><img id="modalImage" alt="صفحة من الملزمة"></div></div>
+  <script>
+    const units = [
+      {title:"تكنولوجيا المعلومات والمجتمع", lessons:[
+        {file:"u1-l1-explanation", title:"تطور تكنولوجيا المعلومات والتحول الاجتماعي", summary:"من الحواسيب الضخمة إلى الإنترنت والهواتف الذكية: جولة تربط مراحل التطور بقانون مور والتحولات المجتمعية والتقنيات الناشئة.", nodes:[
+          ["الحواسيب الضخمة","في الأربعينيات إلى الستينيات ظهرت حواسيب إلكترونية كبيرة تعمل بالصمامات المفرغة، مثل ENIAC، للحسابات العلمية والعسكرية."],
+          ["الحاسوب الشخصي","في السبعينيات والثمانينيات انتشر الحاسوب في المكاتب والبيوت، وبدأ البريد الإلكتروني يوسّع الوصول للمعلومات."],
+          ["الإنترنت والويب","في التسعينيات أتاح الإنترنت تواصلًا عالميًا وتبادلًا للمعلومات وظهرت خدمات الويب للاستخدام التجاري."],
+          ["الهاتف والتواصل","مع الألفية الجديدة انتشرت الهواتف الذكية وشبكات التواصل، فصار نشر المحتوى والتواصل أسرع."],
+          ["السحابة والبيانات","في العقد الثاني وما بعده انتشر تقديم الموارد عبر الإنترنت كخدمة، مع تحليل البيانات الضخمة والذكاء الاصطناعي."],
+          ["قانون مور","يصف تضاعف عدد الترانزستورات في الدائرة المتكاملة تقريبًا كل عامين. هو ملاحظة وتوقع صناعي، وليس قانونًا فيزيائيًا ثابتًا."]]},
+        {file:"u1-l2-explanation", title:"كيف يعمل الذكاء الاصطناعي", summary:"يوضح الدرس العلاقة بين الذكاء الاصطناعي والتعلم الآلي والعميق والتوليدي، وكيف تتعلم الشبكات العصبية من البيانات وحدودها.", nodes:[
+          ["الذكاء الاصطناعي","المجال الأوسع لأنظمة تنفذ مهامًا مثل التعلم والتنبؤ والتعرف على الكلام والصور."],
+          ["التعلم الآلي","فرع يتعلم فيه النموذج أنماطًا من أمثلة البيانات بدل أن يكتب المبرمج كل قاعدة صراحة."],
+          ["التعلم العميق","أسلوب في التعلم الآلي يستخدم شبكات عصبية متعددة الطبقات لتعلم أنماط معقدة."],
+          ["الذكاء التوليدي","يستخدم التعلم العميق لإنشاء محتوى جديد، مثل النصوص والصور والصوت."],
+          ["بيانات التدريب","الأمثلة التي يتعلم منها النظام الأنماط قبل الاستخدام؛ جودة النتائج ترتبط بما يتعلمه منها."],
+          ["الشبكة العصبية","تستقبل طبقة الإدخال البيانات، وتعالج الطبقات المخفية الأنماط، ثم تعطي طبقة الإخراج النتيجة. وتتغير الأوزان أثناء التدريب."]]},
+        {file:"u1-l3-explanation", title:"الذكاء الاصطناعي في الحياة اليومية والصناعة", summary:"نستكشف تطبيقات الذكاء الاصطناعي في الخدمات اليومية والقطاعات الصناعية، ثم نحدد أين يبرع وأين يلزم التحقق والحكم البشري.", nodes:[
+          ["التوصية","تتنبأ أنظمة التوصية بتفضيلات المستخدم من سلوكه السابق، وتقترح محتوى أو منتجات مناسبة."],
+          ["المساعد الصوتي","يتعرف على الكلام ويفهم الأوامر الصوتية وينفذها."],
+          ["الترجمة الآلية","تحول النص تلقائيًا بين اللغات لتسهيل فهم المحتوى."],
+          ["الرعاية الصحية","يمكن تحليل صور الأشعة للمساعدة على كشف الأمراض، مع بقاء التأكيد للطبيب."],
+          ["الزراعة والتصنيع","تساعد النماذج في مراقبة المحاصيل والآفات، وفحص الجودة والتنبؤ بأعطال الآلات."],
+          ["الخدمات اللوجستية","يمكن تحسين مسارات التوصيل بالاعتماد على البيانات والأنماط."],
+          ["متى نتحقق؟","قد تظهر هلوسة أو تحيز أو صعوبة في تفسير القرار؛ لذلك نراجع النتائج ونحمي البيانات ونبقي الإنسان مسؤولًا عن القرارات الحساسة."]]},
+        {file:"u1-l4-explanation", title:"القضايا الأخلاقية المتعلقة بالذكاء الاصطناعي", summary:"خريطة تربط التحيز والصندوق الأسود والخصوصية بتوزيع المسؤوليات والمبادئ الأربعة: العدالة والشفافية وحماية الخصوصية والمساءلة.", nodes:[
+          ["التحيز الخوارزمي","قد تنتج الأنظمة نتائج غير عادلة بسبب بيانات تدريب متحيزة أو غير كافية، أو اختيار المتغيرات وطريقة التصميم."],
+          ["الصندوق الأسود","قد يصعب فهم كيف وصل نظام معقد إلى قراره، فيصعب تقييمه واكتشاف الأخطاء."],
+          ["الذكاء القابل للتفسير","تساعد أساليب XAI البشر على فهم العوامل التي أسهمت في مخرج معين."],
+          ["الخصوصية","تثير تقنيات التعرف على الوجوه وجمع البيانات والسلوك عبر الإنترنت مخاوف تتعلق بتتبع الأفراد."],
+          ["المسؤولية والمساءلة","تحدد المسؤولية أدوار الأطراف وواجباتهم، أما المساءلة فتحدد الجهات التي يمكن محاسبتها عن القرارات وآثارها."],
+          ["العدالة والشفافية","العدالة تعني عدم ظلم شخص أو مجموعة، والشفافية تعني إتاحة معلومات واضحة عن النظام وحدوده."],
+          ["حماية الخصوصية","صيانة البيانات الشخصية واستخدامها بمسؤولية مبدأ أساسي في أخلاقيات الذكاء الاصطناعي."],
+          ["المساءلة","ينبغي تحديد الجهات المسؤولة وإمكان محاسبتها عند وقوع الضرر أو صدور قرار مؤثر."]]}
+      ]},
+      {title:"الأمن السيبراني", lessons:[
+        {file:"u2-l1-explanation", title:"تقنيات التشفير والمصادقة", summary:"كيف يحمي HTTPS الاتصال؟ وما الفرق بين التشفير بالمفتاح العام والمتماثل؟ وكيف نضيف طبقات تحقق متعددة للهوية؟", nodes:[
+          ["مصافحة TLS","تنشئ اتصالًا آمنًا بين المتصفح والخادم، وتتحقق من هوية الخادم وتتفق على أسرار تُشتق منها مفاتيح الجلسة."],
+          ["المفتاح العام","زوج مفاتيح مرتبط: مفتاح عام وآخر خاص. يُستخدم في المصافحة لتأمين الاتفاق على المفاتيح."],
+          ["التشفير المتماثل","يستخدم مفتاحًا مشتركًا واحدًا للتشفير وفك التشفير، وهو سريع لبيانات الجلسة بعد المصافحة."],
+          ["الشهادة والتوقيع","تساعد الشهادة الرقمية المتصفح على التحقق من هوية الخادم ومطابقة اسم النطاق، ويدعم التوقيع الرقمي كشف العبث وعدم التنصل."],
+          ["عوامل المصادقة","المعرفة شيء تعرفه، والحيازة شيء تملكه، والسمات الحيوية شيء يخصك. تجمع 2FA عاملين من فئتين مختلفتين، وMFA أكثر من عاملين."]]},
+        {file:"u2-l2-explanation", title:"تصميم أمان الشبكات", summary:"طبقات دفاع متتابعة، وأدوات للشبكة، ونهج انعدام الثقة الذي يتحقق من الهوية والصلاحية والسياق في كل طلب.", nodes:[
+          ["الدفاع في العمق","استخدام طبقات متعددة من الضوابط الأمنية حتى تقلل الطبقات الأخرى الخطر إذا فشلت إحداها."],
+          ["جدار الحماية","يراقب حركة المرور ويسمح بها أو يمنعها وفق قواعد أمنية محددة."],
+          ["VPN","شبكة افتراضية خاصة تشفر الاتصال وتحمي البيانات على الشبكات العامة، وتتيح اتصالًا آمنًا بشبكة المؤسسة."],
+          ["DMZ","منطقة منفصلة للخوادم المعرضة للشبكة الخارجية، لتقليل أثر اختراق خادم على الشبكة الداخلية."],
+          ["انعدام الثقة","لا يمنح المستخدم أو الجهاز ثقة تلقائية لمجرد وجوده داخل الشبكة؛ بل يتحقق من الهوية والسياق والصلاحيات في كل طلب."]]},
+        {file:"u2-l3-explanation", title:"الاستجابة للحوادث وإدارة المخاطر", summary:"نتعرف على أنواع الحوادث الأمنية، ونتتبع مراحل التعامل الست، ثم نربط درجة الخطر باحتمالية الحدوث والتأثير.", nodes:[
+          ["أنواع الحوادث","قد يكون الحادث تسربًا للمعلومات، أو تلاعبًا بالبيانات، أو انقطاعًا في الخدمة."],
+          ["التحضير","إنشاء إجراءات وهياكل استجابة مسبقة استعدادًا للحوادث."],
+          ["الاكتشاف والاحتواء","رصد الحادث وتأكيده، ثم منع انتشار الضرر قبل إزالة السبب."],
+          ["الاستئصال","إزالة سبب الحادث من الأنظمة بعد احتواء انتشاره."],
+          ["الاستعادة","إعادة الأنظمة والخدمات إلى تشغيل آمن وطبيعي، وقد تتضمن استعادة نسخة احتياطية سليمة."],
+          ["الدروس والتحسين","تحليل ما حدث وتوثيق الدروس لمنع تكراره وتحسين الاستجابة."],
+          ["تقييم المخاطر","درجة الخطر = الاحتمالية × التأثير. تعالج المؤسسة المخاطر الأعلى درجة أولًا."]]}
+      ]},
+      {title:"تطبيقات الويب", lessons:[
+        {file:"u3-l1-explanation", title:"البنية العامة لتطبيقات الويب", summary:"تتعرف على طبقات التطبيق الثلاث: الواجهة الأمامية والخلفية وقاعدة البيانات، وكيف تتعاون لتنفيذ طلب المستخدم.", nodes:[
+          ["واجهة المستخدم","تعرض الشاشات وتستقبل إدخال المستخدم وإجراءاته، مثل صفحات المنتجات ومربع البحث."],
+          ["الواجهة الخلفية","تعالج الطلبات وتتحقق من تسجيل الدخول وتتواصل مع قاعدة البيانات، مثل معالجة الدفع."],
+          ["قاعدة البيانات","تخزن البيانات وتديرها، مثل سجلات المستخدمين والمنتجات والطلبات."],
+          ["تدفق الطلب","يبحث المستخدم عن منتج، فترسل الواجهة الأمامية الطلب إلى الخلفية، ثم تعالجه وتسأل قاعدة البيانات وتعيد النتيجة للواجهة."]]},
+        {file:"u3-l2-explanation", title:"طرق اتصال تطبيقات الويب", summary:"من نموذج العميل والخادم إلى HTTPS وطرائق GET وPOST ورموز الحالة وواجهات API وصيغة JSON.", nodes:[
+          ["العميل","برنامج أو جهاز، مثل المتصفح، يرسل الطلبات."],
+          ["الخادم","يعالج الطلبات ويرد باستجابة؛ النموذج مبني على طلب العميل ورد الخادم."],
+          ["HTTPS","أكثر أمانًا من HTTP لأنه يستخدم تشفير TLS ويمنع التجسس على البيانات أثناء النقل."],
+          ["GET","يطلب موردًا أو بيانات من الخادم، مثل فتح صفحة منتج."],
+          ["POST","يرسل بيانات إلى الخادم، مثل بيانات نموذج تسجيل مستخدم."],
+          ["رموز الحالة","200 نجاح الطلب، و404 المورد المطلوب غير موجود، و500 خطأ داخلي في الخادم."],
+          ["JSON وAPI","JSON صيغة نصية للبيانات المهيكلة. وAPI واجهة تسمح للتطبيقات بتبادل البيانات والتواصل."]]},
+        {file:"u3-l3-explanation", title:"أساسيات تقنية الواجهة الأمامية", summary:"أدوار HTML وCSS وJavaScript، والعناصر الدلالية، والتصميم المتجاوب، ومكتبات وأطر بناء الواجهات.", nodes:[
+          ["HTML","يبني الهيكل الأساسي للصفحة بعناصر مثل العناوين والفقرات."],
+          ["CSS","ينسق مظهر الصفحة، مثل الألوان والخطوط والتخطيط."],
+          ["JavaScript","يضيف السلوك والتفاعل مع المستخدم."],
+          ["HTML الدلالي","عناصر مثل header وnav وmain وfooter تصف معنى أجزاء الصفحة وتساعد الفهم وإمكانية الوصول."],
+          ["التصميم المتجاوب","يضبط التخطيط وفق أحجام الشاشات المختلفة، ويبدأ غالبًا بالشاشات الصغيرة."],
+          ["React وNext.js","React مكتبة لبناء الواجهات، وNext.js إطار مبني عليها يوفر بنية وأدوات وطرقًا لعرض الصفحات."]]},
+      ]},
+      {title:"تصميم الويب والوسائط", lessons:[
+        {file:"u4-l1-explanation", title:"أنواع الوسائط وخصائصها", summary:"مقارنة بين التلفزيون والراديو والصحيفة والموقع ووسائل التواصل، مع اختيار الوسيلة بحسب الغرض والجمهور والموارد.", nodes:[
+          ["التلفزيون","ينقل الصوت والصورة باتصال أحادي الاتجاه، ويتيح وصولًا واسعًا وسريعًا."],
+          ["الراديو","وسيط صوتي أحادي الاتجاه، ويمكن الاستماع إليه أثناء التنقل."],
+          ["الصحيفة المطبوعة","تنقل نصًا وصورًا مطبوعة، ويمكن قراءتها دون اتصال بالإنترنت."],
+          ["الموقع الإلكتروني","يجمع نصوصًا وصورًا وفيديو وصفحات منظمة، ويمكن تحديثه في أي وقت."],
+          ["وسائل التواصل","تدعم النشر السريع والتفاعل والمشاركة، ومحتواها متعدد."],
+          ["اتصال ثنائي الاتجاه","يتيح استجابة المستخدمين ومشاركتهم عبر النماذج والتعليقات."],
+          ["اختيار الوسيلة","يعتمد على الغرض والجمهور المستهدف والموارد المتاحة؛ وقد يكون الجمع بين الوسائط أنسب."]]},
+        {file:"u4-l2-explanation", title:"تصميم المعلومات وتجربة المستخدم", summary:"نبدأ باحتياجات المستخدم، ونستخدم Persona وWireframe، ثم نفحص قابلية الاستخدام وإمكانية الوصول ومبادئ CRAP.", nodes:[
+          ["التصميم المتمحور حول المستخدم","يجعل فهم احتياجات المستخدمين وسياق استخدامهم أساسًا لقرارات التصميم."],
+          ["Persona","تمثيل لنمط من المستخدمين مبني على بحث أو بيانات عن أهدافهم واحتياجاتهم وسلوكهم."],
+          ["Wireframe","رسم مبدئي لتوزيع المعلومات ومواضعها قبل الانشغال بالألوان والخطوط."],
+          ["قابلية الاستخدام","مدى سهولة وفاعلية إنجاز المستخدم للمهمة داخل الموقع."],
+          ["إمكانية الوصول","تصميم الموقع بحيث يمكن للأشخاص ذوي الإعاقة استخدامه أيضًا."],
+          ["التباين والتكرار","التباين يبرز العناصر المهمة دون الاعتماد على اللون وحده، والتكرار يوحد اللون والحجم والخط عبر الصفحات."],
+          ["المحاذاة والتقارب","المحاذاة تضع العناصر على أساس مشترك، والتقارب يجمع المعلومات المرتبطة قرب بعضها."]]},
+        {file:"u4-l3-explanation", title:"طرق تقييم المواقع", summary:"نقارن بين التقييم النوعي والكمي، ونتعلم قراءة مؤشرات PV ومعدل الارتداد ومعدل التحويل واختبار A/B.", nodes:[
+          ["التقييم النوعي","يركز على تجربة المستخدم وأسباب سلوكه، باستخدام الملاحظة والمقابلات والتقييم الإرشادي."],
+          ["اختبار قابلية الاستخدام","نراقب مستخدمين حقيقيين أثناء استخدام الموقع لتحديد النقاط الصعبة."],
+          ["المقابلات والتقييم الإرشادي","تكشف المقابلات احتياجات المستخدمين، ويراجع الخبراء الواجهة وفق قواعد إرشادية."],
+          ["التقييم الكمي","يقيس الأداء بأرقام ومقاييس محددة، مثل تحليلات الويب واختبار A/B."],
+          ["مشاهدات الصفحة PV","إجمالي عدد مرات مشاهدة صفحة."],
+          ["معدل الارتداد","نسبة المستخدمين أو الجلسات التي غادرت بعد مشاهدة صفحة واحدة."],
+          ["معدل التحويل CVR","نسبة المستخدمين أو الجلسات التي أتمت إجراءً مستهدفًا، مثل التسجيل أو الشراء."],
+          ["اختبار A/B","يقارن نسختين وفق مقياس محدد؛ وإذا ارتفعت المشاهدات وانخفض التحويل نبحث نوعيًا عن السبب."]]},
+        {file:"u4-l4-explanation", title:"عملية التحسين التكراري للمواقع", summary:"دورة PDCA، والتفكير التصميمي، واختبار A/B: طرق لتحسين الموقع اعتمادًا على القياس والتجربة والتعلم.", nodes:[
+          ["التحسين المستمر","تحسين الموقع عملية متكررة؛ نراجع النتائج ونتعلم منها ونحسن قليلًا في كل دورة."],
+          ["خطط Plan","حدد الهدف والمقياس وخط الأساس، مثل رفع إكمال نموذج من 40% إلى 50%."],
+          ["نفذ Do","طبّق التغيير المخطط، مثل تقليل حقول النموذج."],
+          ["تحقق Check","قس النتيجة بعد التغيير وقارنها بخط الأساس."],
+          ["تصرف Act","اعتمد التغيير أو وسعه إذا حقق الهدف، وإلا عدله."],
+          ["التفكير التصميمي","طريقة مرنة لفهم المشكلة من منظور المستخدم وتوليد الحلول وبناء نموذج أولي واختباره؛ ويمكن التقدم والعودة بين المراحل."],
+          ["اختبار A/B","يقارن نسختين بتوزيع الزيارات بينهما. اعزل أثر عنصر واحد وحدد المقياس وخطة التحليل والعينة الكافية."]]}
+      ]}
+    ];
+    const pageCounts={"u1-l1-explanation":2,"u1-l2-explanation":2,"u1-l3-explanation":2,"u1-l4-explanation":2,"u2-l1-explanation":2,"u2-l2-explanation":1,"u2-l3-explanation":2,"u3-l1-explanation":1,"u3-l2-explanation":1,"u3-l3-explanation":1,"u4-l1-explanation":1,"u4-l2-explanation":2,"u4-l3-explanation":1,"u4-l4-explanation":2};
+    const allLessons = units.flatMap((unit, unitIndex) => unit.lessons.map((lesson, lessonIndex) => ({...lesson, unit:unit.title, unitIndex, lessonIndex, globalIndex:0})));
+    allLessons.forEach((lesson,i)=>lesson.globalIndex=i);
+    const nav = document.getElementById('lessonNav');
+    const search = document.getElementById('search');
+    let current = 0, activeNode = 0, dragStart = null, dragShift = 0, dragMoved = false;
+    const ring = document.getElementById('ring');
+    function makeNav(){
+      nav.innerHTML = units.map((unit,ui)=>`<section class="unit-nav" data-unit="${ui}"><button class="unit-title" type="button" aria-expanded="${ui===0}"><span class="unit-dot">${String(ui+1).padStart(2,'0')}</span><span>${unit.title}</span></button><div class="lesson-list">${unit.lessons.map((lesson,li)=>`<button class="lesson-link" type="button" data-index="${allLessons.findIndex(x=>x.file===lesson.file)}">${String(li+1).padStart(2,'0')} · ${lesson.title}</button>`).join('')}</div></section>`).join('');
+      nav.querySelectorAll('.unit-title').forEach(btn=>btn.addEventListener('click',()=>{const box=btn.closest('.unit-nav');const open=box.classList.toggle('open');btn.setAttribute('aria-expanded',String(open));}));
+      nav.querySelectorAll('.lesson-link').forEach(btn=>btn.addEventListener('click',()=>selectLesson(Number(btn.dataset.index))));
+    }
+    function selectLesson(index){
+      current=Math.max(0,Math.min(index,allLessons.length-1));activeNode=0;
+      const lesson=allLessons[current];
+      document.getElementById('unitLabel').textContent=`الوحدة ${['الأولى','الثانية','الثالثة','الرابعة'][lesson.unitIndex]} · ${lesson.unit}`;
+      document.getElementById('lessonTitle').textContent=lesson.title;
+      document.getElementById('lessonSummary').textContent=lesson.summary;
+      document.getElementById('lessonCount').textContent=`الدرس ${['الأول','الثاني','الثالث','الرابع'][lesson.lessonIndex]}`;
+      document.getElementById('diagramHeading').textContent='الفكرة في صورة ثلاثية الأبعاد';
+      document.getElementById('positionLabel').textContent=`الدرس ${current+1} من ${allLessons.length}`;
+      document.getElementById('progressBar').style.width=`${((current+1)/allLessons.length)*100}%`;
+      document.getElementById('pdfLink').href=`pdfs/${lesson.file}.pdf`;
+      document.getElementById('prevLesson').disabled=current===0;
+      document.getElementById('nextLesson').disabled=current===allLessons.length-1;
+      nav.querySelectorAll('.lesson-link').forEach((el,i)=>{el.classList.toggle('active',i===current);if(i===current){el.scrollIntoView({block:'nearest'});el.closest('.unit-nav').classList.add('open');el.closest('.unit-nav').querySelector('.unit-title').setAttribute('aria-expanded','true')}});
+      renderNodes();renderPages(lesson);
+      if(window.innerWidth<721)document.querySelector('.lesson-head').scrollIntoView({behavior:'smooth',block:'start'});
+    }
+    function renderNodes(){
+      const lesson=allLessons[current], n=lesson.nodes.length, step=360/n;
+      ring.style.setProperty('--n',n);ring.innerHTML=lesson.nodes.map((node,i)=>`<button class="cube-card" type="button" data-node="${i}" aria-pressed="${i===activeNode}" aria-label="${node[0]}"><span class="card-number">${String(i+1).padStart(2,'0')}</span><span class="card-title">${node[0]}</span><span class="card-sub">اضغط للتفاصيل</span></button>`).join('');
+      ring.querySelectorAll('.cube-card').forEach((card,i)=>{card.style.transform=`rotateY(${i*step}deg) translateZ(${window.innerWidth<720?155:215}px)`;card.addEventListener('click',()=>{if(dragMoved)return;activeNode=i;renderNodes()})});
+      ring.style.transform=`rotateY(${-activeNode*step}deg)`;
+      ring.querySelectorAll('.cube-card').forEach((card,i)=>{card.classList.toggle('active',i===activeNode);card.setAttribute('aria-pressed',String(i===activeNode))});
+      const selected=lesson.nodes[activeNode];document.getElementById('detailTitle').textContent=selected[0];document.getElementById('detailText').textContent=selected[1];document.getElementById('stepCount').textContent=`${activeNode+1} / ${n}`;
+    }
+    function renderPages(lesson){
+      const holder=document.getElementById('pages');holder.innerHTML='';
+      for(let num=1;num<=pageCounts[lesson.file];num++){const src=`assets/pages/${lesson.file}-p${num}.jpg`;const fig=document.createElement('figure');fig.className='page-thumb';fig.dataset.page=num;fig.innerHTML=`<img src="${src}" alt="صفحة ${num} من درس ${lesson.title}" loading="lazy"><figcaption>صفحة ${num} · اضغط للتكبير</figcaption>`;fig.addEventListener('click',()=>openModal(src,lesson.title,num));holder.appendChild(fig)}
+    }
+    function openModal(src,title,num){const modal=document.getElementById('modal');document.getElementById('modalImage').src=src;document.getElementById('modalImage').alt=`صفحة ${num} من ${title}`;modal.classList.add('open');document.getElementById('modalClose').focus()}
+    function closeModal(){document.getElementById('modal').classList.remove('open')}
+    function moveNode(delta){activeNode=(activeNode+delta+allLessons[current].nodes.length)%allLessons[current].nodes.length;renderNodes()}
+    document.getElementById('prevNode').addEventListener('click',()=>moveNode(-1));
+    document.getElementById('nextNode').addEventListener('click',()=>moveNode(1));
+    document.getElementById('prevLesson').addEventListener('click',()=>selectLesson(current-1));
+    document.getElementById('nextLesson').addEventListener('click',()=>selectLesson(current+1));
+    document.getElementById('modalClose').addEventListener('click',closeModal);
+    document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if(e.target.id==='scene'&&['ArrowLeft','ArrowRight'].includes(e.key)){moveNode(e.key==='ArrowLeft'?-1:1);e.preventDefault()}});
+    const scene=document.getElementById('scene');scene.addEventListener('pointerdown',e=>{dragStart=e.clientX;dragShift=0;dragMoved=false});window.addEventListener('pointermove',e=>{if(dragStart!==null)dragShift=e.clientX-dragStart});window.addEventListener('pointerup',()=>{if(dragStart!==null&&Math.abs(dragShift)>25){dragMoved=true;moveNode(dragShift<0?1:-1);setTimeout(()=>dragMoved=false,0)}dragStart=null;dragShift=0});window.addEventListener('pointercancel',()=>{dragStart=null;dragShift=0});
+    search.addEventListener('input',()=>{const value=search.value.trim().toLocaleLowerCase('ar');let shown=0;nav.querySelectorAll('.unit-nav').forEach(group=>{let has=false;group.querySelectorAll('.lesson-link').forEach(link=>{const match=!value||link.textContent.toLocaleLowerCase('ar').includes(value)||units[Number(group.dataset.unit)].title.toLocaleLowerCase('ar').includes(value);link.hidden=!match;if(match){has=true;shown++}});group.hidden=!has;if(value&&has){group.classList.add('open');group.querySelector('.unit-title').setAttribute('aria-expanded','true')}});document.getElementById('noResults').style.display=shown?'none':'block'});
+    makeNav();
+    const requestedLesson = new URLSearchParams(window.location.search).get('lesson');
+    const requestedIndex = requestedLesson ? allLessons.findIndex(lesson => lesson.file === requestedLesson) : 0;
+    selectLesson(requestedIndex >= 0 ? requestedIndex : 0);
+  </script>
+</body>
+</html>

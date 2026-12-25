@@ -118,6 +118,7 @@ class ResourcePreview(models.Model):
 
 class Post(models.Model):
     author = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='posts', on_delete=models.CASCADE)
+    subject = models.ForeignKey(Subject, related_name='posts', on_delete=models.SET_NULL, null=True, blank=True)
     body = models.TextField(max_length=3000, blank=True)
     image = models.ImageField(upload_to='community/images/%Y/%m/', blank=True, validators=[FileExtensionValidator(['jpg','jpeg','png','webp']), validate_post_image])
     pdf = models.FileField(upload_to='community/pdfs/%Y/%m/', blank=True, validators=[FileExtensionValidator(['pdf']), validate_pdf])

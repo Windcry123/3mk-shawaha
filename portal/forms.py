@@ -1,10 +1,10 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
+from django.contrib.auth.forms import UserCreationForm, AuthenticationForm, PasswordResetForm, SetPasswordForm
 from django.contrib.auth.models import User
 from django.db.models import Q
 from decimal import Decimal
 import re
-from .models import Post, Comment, Profile, WalletTopUp, SupportTicket, SupportMessage, TeamMembership
+from .models import Post, Comment, Profile, WalletTopUp, SupportTicket, SupportMessage, TeamMembership, Subject
 
 class SignUpForm(UserCreationForm):
     first_name = forms.CharField(label='الاسم', max_length=150)
@@ -42,6 +42,17 @@ class PortalAuthenticationForm(AuthenticationForm):
         self.fields['password'].label = 'كلمة المرور'
         self.fields['password'].widget.attrs['autocomplete'] = 'current-password'
 
+class PortalPasswordResetForm(PasswordResetForm):
+    email = forms.EmailField(label='البريد الإلكتروني', widget=forms.EmailInput(attrs={'dir':'ltr','autocomplete':'email'}))
+
+class PortalSetPasswordForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['new_password1'].label = 'كلمة المرور الجديدة'
+        self.fields['new_password1'].widget.attrs['autocomplete'] = 'new-password'
+        self.fields['new_password2'].label = 'تأكيد كلمة المرور الجديدة'
+        self.fields['new_password2'].widget.attrs['autocomplete'] = 'new-password'
+
 class ProfileForm(forms.ModelForm):
     avatar = forms.ImageField(label='الصورة الشخصية', required=False)
     phone_number = forms.CharField(label='رقم الموبايل', required=False, max_length=11, widget=forms.TextInput(attrs={'inputmode':'tel','placeholder':'01xxxxxxxxx'}))
@@ -72,8 +83,12 @@ class ProfileForm(forms.ModelForm):
         return phone
 
 class PostForm(forms.ModelForm):
+    subject = forms.ModelChoiceField(label='المادة (اختياري)', queryset=Subject.objects.none(), required=False, widget=forms.Select(attrs={'class':'form-select'}))
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['subject'].queryset = Subject.objects.order_by('order','name')
     class Meta:
-        model = Post; fields = ('body','image','pdf'); labels = {'body':'شارك سؤالًا أو فكرة مع زملائك','image':'صورة (اختياري)','pdf':'ملف PDF (اختياري)'}
+        model = Post; fields = ('subject','body','image','pdf'); labels = {'body':'شارك سؤالًا أو فكرة مع زملائك','image':'صورة (اختياري)','pdf':'ملف PDF (اختياري)'}
         widgets = {'body':forms.Textarea(attrs={'rows':3,'placeholder':'إيه اللي بتذاكره النهارده؟','maxlength':3000})}
     def clean(self):
         cleaned=super().clean()

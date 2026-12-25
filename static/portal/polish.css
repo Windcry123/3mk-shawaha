@@ -360,3 +360,10 @@ input.form-control:focus, select.form-control:focus, select.form-select:focus, t
     align-items: center;
   }
 }
+
+@media (min-width: 768px) { .form-shell { background: linear-gradient(270deg, var(--navy) 0 47%, #edf0f4 47%); } }
+
+
+.community-filters { display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:10px; align-items:end; margin:0 0 18px; padding:14px; border:1px solid #e5e9ee; border-radius:14px; background:#fff; }
+.community-filters label { display:grid; gap:5px; color:#667487; font-size:12px; }
+@media(max-width:767.98px) { .community-filters { grid-template-columns:1fr; } }
