@@ -57,7 +57,7 @@ class Command(BaseCommand):
         if subject.price_egp != 25:
             subject.price_egp = 25
             subject.save(update_fields=['price_egp'])
-        base = Path(__file__).resolve().parents[3] / 'static' / 'portal' / 'english'
+        base = Path(__file__).resolve().parents[2] / 'private_assets' / 'english'
         bundles = []
         for number in range(1, 6):
             path = base / f'unit{number}-preview.html'

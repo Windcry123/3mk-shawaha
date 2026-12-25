@@ -1,9 +1,16 @@
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 import re
 from .models import Subject, Unit, Lesson, Post, Comment, Like, Report, Exam, Question, Attempt, LessonProgress
+
+class PaidContentTests(TestCase):
+    def test_paid_files_are_not_in_public_static_folder(self):
+        for folder in ('english','programming-3d'):
+            self.assertFalse((settings.BASE_DIR / 'static' / 'portal' / folder).exists())
+        self.assertTrue((settings.BASE_DIR / 'portal' / 'private_assets' / 'english' / 'unit1-preview.html').is_file())
 
 class PlatformFlowsTests(TestCase):
     def setUp(self):

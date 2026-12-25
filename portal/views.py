@@ -90,7 +90,7 @@ def english_unit_content(request, unit_order):
     if _subject_locked_for_user(subject, request.user):
         raise Http404
     unit = get_object_or_404(subject.units, order=unit_order)
-    source = settings.BASE_DIR / 'static' / 'portal' / 'english' / f'unit{unit_order}-preview.html'
+    source = settings.BASE_DIR / 'portal' / 'private_assets' / 'english' / f'unit{unit_order}-preview.html'
     if not source.is_file():
         raise Http404('محتوى الوحدة غير متاح.')
     page = source.read_text(encoding='utf-8')
@@ -166,7 +166,7 @@ def purchase_subject(request, slug):
         if existing:
             return redirect('subject', slug=subject.slug)
         if profile.wallet_balance < subject.price_egp:
-            messages.warning(request, 'رصيدك مش كفاية لفتح التاريخ. اشحن محفظتك الأول.')
+            messages.warning(request, f'رصيدك مش كفاية لفتح {subject.name}. اشحن محفظتك الأول.')
             return redirect('wallet')
         profile.wallet_balance -= subject.price_egp
         profile.save(update_fields=['wallet_balance'])
